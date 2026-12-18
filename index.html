@@ -306,7 +306,7 @@ BUILD DROPDOWN FORMAT  (builds are supplied by the user, via their AI)
       "laterNotables": ["Mighty Tower"],     // optional, wanted later, no fixed order (unnumbered)
       "notes": "Free text for the player/AI."
     }
-  Keyword matching is case-insensitive substring over "name + stats".
+  Keyword matching is case-insensitive substring over stat effects.
   Special case: the term "shield" ignores "energy shield" occurrences;
   use the term "energy shield" to score those. The dropdown always starts
   with "Desligado / nenhum" (off) and then Shield Wall; keep that order.
@@ -325,26 +325,17 @@ BUILD DROPDOWN FORMAT  (builds are supplied by the user, via their AI)
   that are one class's override and another node's base name (Eagle Eye).
   Search likewise finds a node by its base name, any class's override
   name, or any layer's stats; the result shows the selected class's name.
-  The order list/badges/heat bonus resolve through node ids, so they
+  The order list/badges resolve through node ids, so they
   follow the selected class's display name automatically.
   Extra combinable "intentions" (checkboxes) add their keyword weights on
   top of the selected build; with everything off the tree is clean.
 
 HEAT-MAP SCORING LOGIC  (see computeHeat() — keep it explainable)
-  score(node) = kindMultiplier × Σ over matched keywords of
-                weight × (1 + min(largestNumberInMatchingStat, 50) / 50)
-    kindMultiplier: keystone 2.2, notable 1.6, jewel 1.3, small 1, mastery 0.
-    targetNotables of the build get a flat bonus. Negative weights subtract.
-  heat0 = score / maxScore over the tree (clamped ≥ 0).
-  Irradiation: heat spreads along edges, decaying ×0.86 per step
-    (max-product Dijkstra), so connection lines glow toward hot clusters.
-  Distance falloff: final heat ×= max(0.35, 0.99 ^ pointsFromAllocation),
-    where pointsFromAllocation is the BFS graph distance from the allocated
-    set (or the class start when nothing is allocated).
-  Edge heat = average of its two endpoint heats; colour ramp dark red →
-  red → orange → yellow-white, width/alpha by heat.
-  Clicking a node shows its matched keywords, score, distance and shortest
-  path, so every colour on screen can be justified in words.
+  See analyseLine, contribution and computeHeatBase. Direct rings use signed
+  stat effects; strongest positive and negative per term, type multiplier,
+  no target bonus. Edges combine warm minus cold max spread ×0.65 (cutoff 0.08), then
+  distance ×max(0.35,0.99^d). Planner uses signed raw sums, no spread.
+  Optional profile stores budget and current totals. Membership is inferred.
 
 STATE EXPORT / IMPORT FORMAT  (schema "poe2-tree-state/v1")
   Export (Copy state JSON / Download buttons) produces:
@@ -610,14 +601,14 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
   .zoom-tools button{ width:42px; height:42px; min-height:42px; border-radius:50%; padding:0;
     background:rgba(20,16,11,.88); backdrop-filter:blur(8px); font-size:17px; line-height:1; }
   #legendBtn{ display:none; }
-  .legend{ position:absolute; left:12px; bottom:14px; z-index:5;
+  .legend{ max-height:calc(100% - 28px); overflow:auto; position:absolute; left:12px; bottom:14px; z-index:5;
     background:rgba(14,11,8,.86); backdrop-filter:blur(10px);
     border:1px solid var(--line); border-radius:var(--radius); padding:10px 13px;
     font-size:12px; line-height:1.55; color:var(--dim); width:262px;
     max-width:calc(100vw - 24px); box-shadow:var(--shadow); }
   .legend b{ color:var(--ink); font-weight:600; }
   .heatbar{ height:7px; border-radius:4px; margin:2px 0 6px;
-    background:linear-gradient(90deg,#4a120a,#8c2010,#c44012,#e86e1c,#f5a636,#ffd66e,#fff4c8); }
+    background:linear-gradient(90deg,#c9eeff,#509aff,#244fb2,#211e1d 50%,#ae3617,#f5a636,#fff4c8); }
   #sheetHandle{ display:none; }
   aside{ display:grid; grid-template-columns:repeat(auto-fit,minmax(310px,1fr));
     gap:14px; border-top:1px solid var(--line-soft);
@@ -785,6 +776,13 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     #sheetHandle,#legendBtn,#menuBtn{ display:none !important; }
     .legend{ display:block; position:static; }
   }
+#planner details,#nodeMeta details{padding:0;background:none}
+#planner label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0}
+#planner input{width:90px;min-height:44px;background:#15120e;color:#ffe1a8;border:1px solid #786042;border-radius:6px;padding:6px}
+#planner summary,#nodeMeta summary{cursor:pointer;color:#f1ca87;padding:12px 0}
+#routeResults{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+#routeResults ol,#routeResults ul{padding-left:22px}
+#routeResults button{min-height:44px;white-space:normal}
 </style>
 </head>
 <body>
@@ -851,7 +849,8 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     <button id="legendBtn" aria-expanded="false" aria-controls="legend">Legenda</button>
     <div class="legend" id="legend" role="note" aria-label="Legenda do mapa">
       <div class="heatbar"></div>
-      sinergia fraca → forte · esfria com a distância
+      <div style="display:flex;justify-content:space-between"><b style="color:#80baff">− Afinidade</b><span>0</span><b style="color:#ffd077">+ Afinidade</b></div>
+      anel = afinidade própria · linha = influência e distância
       <br><span style="color:#ffd977">●</span> alocado ·
       <span style="color:var(--cyan)">●</span> alvo ·
       <span style="color:#c8a24a">◇</span> sugestão (depois, sem ordem)
@@ -898,6 +897,21 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
       <button id="btnRemove">Remover</button>
     </div>
 
+   </section>
+   <section id="planner">
+    <h2>Próximos pontos</h2>
+    <p class="kv">Árvore principal · afinidade por ponto novo, incluindo intermediários. Clique para inspecionar.</p>
+    <label>Orçamento <input type="number" min="1" max="120" id="profile-budget" data-profile="budget" value="5"></label>
+    <details><summary>Personagem e escudo</summary>
+    <p class="kv">Totais atuais, opcionais. Vazio = desconhecido. Usados apenas nas escalas por atributo e por armadura + evasão do escudo. Atualize ao trocar de personagem.</p>
+    <label>Escudo · armadura + evasão<input type="number" min="0" max="100000" id="profile-shield" data-profile="shield"></label>
+<label>Força<input type="number" min="0" max="100000" id="profile-strength" data-profile="strength"></label>
+<label>Destreza<input type="number" min="0" max="100000" id="profile-dexterity" data-profile="dexterity"></label>
+<label>Inteligência<input type="number" min="0" max="100000" id="profile-intelligence" data-profile="intelligence"></label>
+
+    </details>
+    <div id="routeResults"></div>
+    <p class="kv">Melhor afinidade entre caminhos mínimos por destino. Os alvos compartilham trechos sem contar pontos duas vezes. Estimativa sem simular DPS ou requisitos.</p>
    </section>
    <section>
     <h2>Notáveis-alvo da build — ordem de pegar</h2>
@@ -1121,7 +1135,7 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     seleciona essa ascendência no centro e a classe dela; id inválido é descartado na
     importação. Build com <code>className</code> mas sem <code>ascendancyId</code> mantém a
     ascendência do jogador quando a classe não muda.</p>
-    <p>Keyword = substring case-insensitive sobre nome + stats; peso negativo penaliza. Caso especial:
+    <p>Keyword = substring case-insensitive sobre o efeito do stat; peso negativo penaliza. Caso especial:
     <code>"shield"</code> ignora ocorrências de "energy shield" (use <code>"energy shield"</code>
     para pontuar essas). Intenções combináveis (checkboxes) somam pesos por cima da build; tudo
     desligado = árvore limpa, só alocação/alvos/distâncias.</p>
@@ -1134,12 +1148,16 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     a sugestão da build ativa sai também em <code>summary.suggestedAttribute</code>. É só sugestão
     visual — nunca escolhe pelo jogador.</p>
 
-    <p><strong>Heat map.</strong> <code>score(nó) = multiplicadorDoTipo × Σ peso × (1 + min(maiorNúmeroDoStat,50)/50)</code>
-    sobre keywords que casaram (keystone ×2.2, notable ×1.6, jewel ×1.3, pequeno ×1, mastery 0;
-    notáveis-alvo da build ganham bônus). O calor irradia pelas conexões decaindo ×0.86 por passo e
-    esfria com a distância em pontos a partir da alocação (<code>×max(0.35, 0.99^distância)</code>).
-    Clicar num nó mostra keywords que casaram, score, distância e caminho mais curto — toda cor na
-    tela tem justificativa em palavras.</p>
+    <p><strong>Heat map.</strong> O anel mostra a afinidade direta relativa ao maior valor absoluto da árvore principal.
+    Azul indica saldo negativo, laranja indica positivo. Sem anel de calor até 8% em módulo.
+    Uma preferência negativa pode esfriar um nó mesmo sem penalidade no jogo.
+    Nas linhas, a influência fria é subtraída da quente antes do desconto por distância.
+    Por termo usamos a maior contribuição positiva e a mais negativa. Peso × (1 + min(valor,50)/50),
+    com sinal de penalidade, condições desconhecidas ×0,5 e multiplicador por tipo (1 pequeno,
+    1,6 notável, 2,2 keystone, 1,3 joia). Efeitos ambíguos sinalizados ficam sem pontos.
+    Alvos não dão bônus. Somente as conexões irradiam (×0,65, corte 0,08, depois ×max(0,35; 0,99 elevado à distância)).
+    O painel compara somas por ponto sem irradiação. O perfil opcional segue no JSON.
+    Heurísticas em inglês podem errar efeitos complexos. Não simulamos combate.</p>
     <p><strong>Curvas fiéis ao mapa (2026-12-18).</strong> Antes, 241 conexões
     longas (&gt;800 unidades, quase tudo viagem Attribute↔Attribute) eram
     desenhadas com bezier quadrática arbitrária curvando para longe do centro
@@ -1180,8 +1198,7 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     recalibração foi precisa para o membro seguir abraçado — o gaussiano do próprio
     membro já passa do limiar no disco inteiro da moldura (pequeno: F ≥ 0,89 na borda;
     notável: ≥ 1,11) — então σ, pesos e limiar ficam como estavam. Isso substitui a
-    spec convergida com centro emissor; a versão salva precisa da mesma remoção para
-    reconvergir, e calibração fina continua acontecendo lá, não aqui sozinho.
+    spec anterior. O handoff relata a remoção no Muse. A paridade entre versões ainda requer validação.
     Áreas <strong>podem se sobrepor</strong> e um nó pode participar de duas: sem
     área negativa, sem fronteira equidistante (os dois foram tentados e liam como
     quebrados — banda pinçada, entalhe em zigue-zague). Cada seção preenche
@@ -1788,6 +1805,7 @@ var state = {
   lastAction: "",               // plain-words record of the last change (what entered/left)
   selected: -1,                 // nodeIndex or -1
   mode: "alloc",                // alloc | target | look
+  profile: readProfile(),
   heatOn: true,
   areasOn: false,               // mastery influence areas: OFF by default (Joe, 2026-12-18)
   customBuilds: []              // imported builds (also exported with state)
@@ -1942,17 +1960,53 @@ var iconCellXY = decodePackedUint16(NODE_ICON_ATLAS.cells);
 /* Derived text for one node from its CURRENT display name/stats (base or
    the selected class's override): lowercase name/stats, heat haystack and
    per-stat-line magnitudes. Rebuilt only for nodes a class switch touches. */
+// Conservative English stat parser. Conditions and denominators are not benefits.
+function analyseLine(raw) {
+  var text = raw.trim().toLowerCase();
+  var parts = text.split(/\s+(?=per |if |while |when |unless |for every |for blocked hits|against |after |during )/);
+  var effect = parts.shift(), condition = parts.join(" ");
+  var amount = effect.match(/^[+-]?\d+(?:\.\d+)?/);
+  var loss = /\b(reduced|less|lose|lower|decreased)\b/.test(effect) || /^-/.test(effect);
+  var bad = /\b(penalty|mana cost|life cost|damage taken|damage from hits|damage you take|reservation cost)\b/.test(effect);
+  return { text:text, effect:effect, condition:condition,
+    magnitude:amount ? Math.abs(Number(amount[0])) : 0,
+    direction:loss !== bad ? -1 : 1,
+    uncertain:!amount || /\b(cannot|instead|double|enemies gain|you take|converted)\b/.test(effect) };
+}
+function readProfile(src) {
+  var p = {};
+  ["budget","shield","strength","dexterity","intelligence"].forEach(function(k) {
+    var v = src && src[k];
+    p[k] = Number.isFinite(v) ? Math.max(k==="budget"?1:0, Math.min(k==="budget"?120:100000,Math.floor(v))) :
+      k==="budget"?5:null;
+  });
+  return p;
+}
+function contribution(line,term,weight,profile) {
+  var effect = term==="shield" ? line.effect.replace(/energy shield/g,"") : line.effect;
+  if (!term || !effect.includes(term)) return null;
+  var note = line.condition, factor = 1, mag = line.magnitude;
+  var per = line.condition.match(/^per (\d+) (strength|dexterity|intelligence|item armour and evasion on equipped shield)\b/);
+  if (per && +per[1] && profile[per[2].startsWith("item")?"shield":per[2]] != null) {
+    var steps = Math.floor(profile[per[2].startsWith("item")?"shield":per[2]] / +per[1]);
+    mag *= steps;
+    factor = steps ? 1 : 0;
+    note += " · " + steps + "×";
+    if (line.condition !== per[0]) factor *= 0.5;
+  } else if (line.condition) factor = 0.5;
+  if (line.uncertain) { factor = 0; note += " · revisar manualmente"; }
+  // A drawback of an unwanted stat must not become a reward.
+  var signed = line.direction < 0 ? Math.min(0,-weight) : weight;
+  return {term:term,mag:mag,contrib:signed*factor*(1+Math.min(mag,50)/50),
+    note:note,source:line.text,factor:factor,negativeWeight:weight<0};
+}
+
 function refreshNodeText(idx) {
   nameLower[idx] = nodeNames[idx].toLowerCase();
   statsLower[idx] = nodeStats[idx].toLowerCase();
   hayLower[idx] = (nodeNames[idx] + " " + nodeStats[idx]).toLowerCase();
   hayShield[idx] = hayLower[idx].split("energy shield").join(" ");
-  statLines[idx] = nodeStats[idx] ? nodeStats[idx].split("; ").map(function (line) {
-    var low = line.toLowerCase(), nums = low.match(/\d+(\.\d+)?/g), mag = 0;
-    if (nums) for (var q = 0; q < nums.length; q++)
-      mag = Math.max(mag, parseFloat(nums[q]));
-    return { text: low, shield: low.split("energy shield").join(" "), mag: mag };
-  }) : [];
+  statLines[idx] = (nodeStats[idx] || "").split(/;\s*|\n/).filter(Boolean).map(analyseLine);
 }
 for (i = 0; i < N; i++) {
   var nd0 = TREE_NODES[i];
@@ -2972,6 +3026,7 @@ function activeKeywords() {
 }
 var KIND_MULT = { 0: 1, 1: 1.6, 2: 2.2, 3: 1.3, 4: 0, 5: 0, 6: 0 };
 var heat = new Float32Array(N), nodeScore = new Float32Array(N), nodeReasons = {};
+var ringHeat = new Float32Array(N);
 var heatBase = new Float32Array(N), heatBaseKey = null, heatAppliedKey = null;
 var FALLOFF = [];
 for (i = 0; i < 160; i++) FALLOFF[i] = Math.max(0.35, Math.pow(0.99, i));
@@ -2981,7 +3036,7 @@ function computeHeat() {
      allocation click only redoes the O(N+E) falloff, and a selection
      click (refresh with nothing heat-relevant changed) does nothing. */
   var build0 = activeBuild();
-  var scoreKey = state.className + "|" +
+  var scoreKey = [state.profile.shield,state.profile.strength,state.profile.dexterity,state.profile.intelligence].join(",")+"|"+state.className + "|" +
     (build0 ? JSON.stringify(build0) : "") + "|" +
     Object.keys(state.intentions).sort().join(",");
   var appliedKey = scoreKey + "|" + allocKey();
@@ -2998,45 +3053,38 @@ function computeHeat() {
   }
   /* per-edge heat for the renderer, so draw() does no pow() per edge */
   for (var e = 0; e < drawEdges.length; e++)
-    edgeHeat[e] = POW68[(((heat[drawEdges[e][0]] + heat[drawEdges[e][1]]) / 2) * 1000) | 0];
+    edgeHeat[e] = edgeIntensity(drawEdges[e][0],drawEdges[e][1]);
   heatAppliedKey = appliedKey;
 }
 function computeHeatBase() {
-  heatBase.fill(0); nodeScore.fill(0); nodeReasons = {};
+  ringHeat.fill(0); heatBase.fill(0); nodeScore.fill(0); nodeReasons = {};
   var kw = activeKeywords(), terms = Object.keys(kw);
   if (!terms.length) return;
-  var build = activeBuild(), targets = {};
-  if (build) (build.targetNotables || []).concat(build.laterNotables || [])
-    .forEach(function (n) {
-      var t = findNotable(n); if (t >= 0) targets[t] = true;
-    });
   var maxScore = 0.0001, idx, t;
   for (idx = 0; idx < N; idx++) {
     var mult = KIND_MULT[nodeKind[idx]]; if (!mult) continue;
     var score = 0, reasons = [], lines = statLines[idx];
     for (t = 0; t < terms.length; t++) {
       var term = terms[t], w = kw[term];
-      var hay = term === "shield" ? hayShield[idx] : hayLower[idx];
-      if (hay.indexOf(term) < 0) continue;
-      /* magnitude: largest number in a stat line mentioning the term */
-      var mag = 0;
-      for (var L = 0; L < lines.length; L++) {
-        var lt = term === "shield" ? lines[L].shield : lines[L].text;
-        if (lt.indexOf(term) >= 0 && lines[L].mag > mag) mag = lines[L].mag;
+      if (!w) continue;
+      var best = null, worst = null, review = null;
+      for (var L=0;L<lines.length;L++) {
+        var hit = contribution(lines[L],term.toLowerCase(),w,state.profile);
+        if (!hit) continue;
+        if (hit.contrib>0 && (!best || hit.contrib>best.contrib)) best=hit;
+        if (hit.contrib<0 && (!worst || hit.contrib<worst.contrib)) worst=hit;
+        if (!hit.contrib && !review) review=hit;
       }
-      var contrib = w * (1 + Math.min(mag, 50) / 50);
-      score += contrib;
-      reasons.push({ term: term, weight: w, mag: mag, contrib: contrib });
+      [best,worst,review].forEach(function(r){if(r){score+=r.contrib;reasons.push(r);}});
     }
-    if (targets[idx]) { score += 8; reasons.push({ term: "notável-alvo da build", weight: 8, mag: 0, contrib: 8 }); }
     score *= mult;
     nodeScore[idx] = score;
     if (reasons.length) nodeReasons[idx] = reasons.sort(function (x, y) { return Math.abs(y.contrib) - Math.abs(x.contrib); });
     /* Normalise on the main tree only, so selecting an ascendancy (or
        a hot ascendancy notable) never recolours the main heat map. */
-    if (idx < MAIN_NODE_COUNT && score > maxScore) maxScore = score;
+    if (idx < MAIN_NODE_COUNT && Math.abs(score) > maxScore) maxScore = Math.abs(score);
   }
-  /* irradiation: max-product spread along edges, ×0.86 per step */
+  /* irradiation: max-product spread along edges, ×0.65 per step */
   var heap = [];
   function push(v, val) { heap.push([val, v]); var c = heap.length - 1;
     while (c > 0) { var p = (c - 1) >> 1; if (heap[p][0] >= heap[c][0]) break;
@@ -3048,23 +3096,39 @@ function computeHeatBase() {
         if (r < heap.length && heap[r][0] > heap[m][0]) m = r;
         if (m === c) break; var tmp = heap[m]; heap[m] = heap[c]; heap[c] = tmp; c = m; } }
     return top; }
-  for (idx = 0; idx < N; idx++) {
-    heatBase[idx] = Math.min(1, Math.max(0, nodeScore[idx]) / maxScore);
-    if (heatBase[idx] > 0.02) push(idx, heatBase[idx]);
+  for (idx=0;idx<N;idx++)
+    ringHeat[idx]=Math.max(-1,Math.min(1,nodeScore[idx]/maxScore));
+  // Keep both fronts independent. Only the edge display combines them.
+  function spreadField(sign) {
+    var field = new Float32Array(N);
+    for (var i=0;i<N;i++) {
+      field[i]=Math.max(0,sign*ringHeat[i]);
+      if(field[i]>.08) push(i,field[i]);
+    }
+    while(heap.length){
+      var top=pop(), val=top[0], cur=top[1];
+      if(val<field[cur])continue;
+      var spread=Math.fround(val*.65);
+      if(spread<.08)continue;
+      adj[cur].forEach(function(nb){
+        if(nodeKind[nb]<4 && spread>field[nb]){
+          field[nb]=spread;
+          push(nb,field[nb]);
+        }
+      });
+    }
+    return field;
   }
-  while (heap.length) {
-    var top = pop(), val = top[0], cur = top[1];
-    if (val < heatBase[cur] - 1e-9) continue;
-    var spread = val * 0.86; if (spread < 0.05) continue;
-    adj[cur].forEach(function (nb) {
-      if (nodeKind[nb] === 4) return;
-      if (spread > heatBase[nb]) { heatBase[nb] = spread; push(nb, spread); }
-    });
-  }
+  var warm=spreadField(1), cold=spreadField(-1);
+  for(idx=0;idx<N;idx++) heatBase[idx]=warm[idx]-cold[idx];
+}
+function edgeIntensity(a,b){
+  var v=(heat[a]+heat[b])/2;
+  return Math.sign(v)*POW68[Math.floor(Math.abs(v)*1000)];
 }
 function heatColor(h, alpha) {
-  var stops = [[74,18,10],[140,32,16],[196,64,18],[232,110,28],[245,166,54],[255,214,110],[255,244,200]];
-  var x = Math.min(0.999, Math.max(0, h)) * (stops.length - 1), s = Math.floor(x), f = x - s;
+  var stops = h<0 ? [[23,52,107],[33,75,152],[43,102,212],[57,137,255],[92,175,255],[143,210,255],[201,238,255]] : [[74,18,10],[140,32,16],[196,64,18],[232,110,28],[245,166,54],[255,214,110],[255,244,200]];
+  var x = Math.min(0.999, Math.abs(h)) * (stops.length - 1), s = Math.floor(x), f = x - s;
   var c1 = stops[s], c2 = stops[s + 1];
   return "rgba(" + Math.round(c1[0] + (c2[0] - c1[0]) * f) + "," +
     Math.round(c1[1] + (c2[1] - c1[1]) * f) + "," +
@@ -3074,22 +3138,22 @@ function heatColor(h, alpha) {
    colours are precomputed once instead of building rgba() strings per
    edge per frame. 20 edge buckets / 16 ring buckets is visually
    indistinguishable from the continuous ramp. */
-var HEAT_BUCKETS = 20, RING_BUCKETS = 16;
+var EDGE_STEPS=20, HEAT_BUCKETS=2*EDGE_STEPS, RING_BUCKETS=16;
 var heatGlowStyle = [], heatCoreStyle = [], heatRingStyle = [];
 for (i = 0; i < HEAT_BUCKETS; i++) {
-  var ehB = (i + 0.5) / HEAT_BUCKETS;
-  heatGlowStyle[i] = heatColor(ehB, 0.16 + ehB * 0.42);
-  heatCoreStyle[i] = heatColor(ehB, 0.42 + ehB * 0.58);
+  var ehB = (i % EDGE_STEPS + 0.5) / EDGE_STEPS, sign = i<EDGE_STEPS ? 1 : -1;
+  heatGlowStyle[i] = heatColor(sign*ehB, 0.16 + ehB * 0.42);
+  heatCoreStyle[i] = heatColor(sign*ehB, 0.42 + ehB * 0.58);
 }
 for (i = 0; i < RING_BUCKETS; i++) {
   var hpB = (i + 0.5) / RING_BUCKETS;
+  heatRingStyle[i+RING_BUCKETS] = heatColor(-hpB, 0.78 + Math.pow(hpB, 1 / 0.68) * 0.22);
   heatRingStyle[i] = heatColor(hpB, 0.65 + Math.pow(hpB, 1 / 0.68) * 0.35);
 }
 var POW68 = new Float32Array(1001);
 for (i = 0; i <= 1000; i++) POW68[i] = Math.pow(i / 1000, 0.68);
 function heatBucket(eh) {
-  var bk = (eh * HEAT_BUCKETS) | 0;
-  return bk >= HEAT_BUCKETS ? HEAT_BUCKETS - 1 : bk;
+  return (eh<0 ? EDGE_STEPS : 0)+Math.min(EDGE_STEPS-1,Math.floor(Math.abs(eh)*EDGE_STEPS));
 }
 
 /* ── Canvas rendering ───────────────────────────────────────────────────── */
@@ -3398,13 +3462,14 @@ function makeBufs(n) { var a = []; for (var k = 0; k < n; k++) a.push([]); retur
 var bufBaseNormal = [], bufBaseAlloc = [],
   bufHeatGlow = makeBufs(HEAT_BUCKETS), bufHeatCore = makeBufs(HEAT_BUCKETS),
   bufInteriorDark = [], bufNodeArt = [],
-  bufRings = makeBufs(25 * 3), bufDots = makeBufs(25),
+  bufRings = makeBufs((25+RING_BUCKETS)*3), bufDots = makeBufs(25+RING_BUCKETS),
   bufAttrDots = makeBufs(3), bufAttrAll = [],
   bufDiamonds = [], bufTargets = [], bufLabels = makeBufs(4), bufBadges = [];
 var RING_STYLE = [], RING_WIDTH = [1.0, 1.25, 1.9];
 for (i = 0; i < 6; i++) RING_STYLE[i] = KIND_RING[i];
 RING_STYLE[6] = "#ffd977";                       /* allocated */
 for (i = 0; i < RING_BUCKETS; i++) RING_STYLE[7 + i] = heatRingStyle[i];
+for (i=0;i<RING_BUCKETS;i++) RING_STYLE[25+i]=heatRingStyle[RING_BUCKETS+i];
 RING_STYLE[23] = "rgba(150,128,94,.55)";         /* other class starts */
 RING_STYLE[24] = KIND_RING[6];                   /* ascendancy start */
 var ATTR_DOT_COLOR = ["#e5484d", "#46c26a", "#4a8fe7"];
@@ -3553,7 +3618,7 @@ function renderScene(c, w, h, dpr) {
     (bothAlloc ? bufBaseAlloc : bufBaseNormal).push(e);
     if (state.heatOn && !(allocFlags[ia] && allocFlags[ib])) {
       var eh = edgeHeat[e];
-      if (eh >= 0.13) {
+      if (Math.abs(eh) >= 0.13) {
         var bk = heatBucket(eh);
         bufHeatGlow[bk].push(e); bufHeatCore[bk].push(e);
       }
@@ -3575,8 +3640,8 @@ function renderScene(c, w, h, dpr) {
                      (allocFlags[b2] || b2 === ascStartIdx);
     (bothAlloc2 ? ascBaseAlloc : ascBaseNormal).push(edge);
     if (state.heatOn && !(allocFlags[a2] && allocFlags[b2])) {
-      var ehAsc = POW68[(((heat[a2] + heat[b2]) / 2) * 1000) | 0];
-      if (ehAsc >= 0.13) {
+      var ehAsc = edgeIntensity(a2,b2);
+      if (Math.abs(ehAsc) >= 0.13) {
         var bkAsc = heatBucket(ehAsc);
         ascHeatGlow[bkAsc].push(edge); ascHeatCore[bkAsc].push(edge);
       }
@@ -3626,12 +3691,12 @@ function renderScene(c, w, h, dpr) {
   if (state.heatOn) {
     var zoomK = Math.min(2.1, Math.max(1, scale / 0.03)), bk2, eh2;
     for (bk2 = 0; bk2 < HEAT_BUCKETS; bk2++) {
-      eh2 = (bk2 + 0.5) / HEAT_BUCKETS;
+      eh2 = (bk2 % EDGE_STEPS + 0.5) / EDGE_STEPS;
       strokeEdges(bufHeatGlow[bk2], heatGlowStyle[bk2], (3.0 + eh2 * 9.0) * zoomK);
       strokeAscEdges(ascHeatGlow[bk2], heatGlowStyle[bk2], (3.0 + eh2 * 9.0) * zoomK);
     }
     for (bk2 = 0; bk2 < HEAT_BUCKETS; bk2++) {
-      eh2 = (bk2 + 0.5) / HEAT_BUCKETS;
+      eh2 = (bk2 % EDGE_STEPS + 0.5) / EDGE_STEPS;
       strokeEdges(bufHeatCore[bk2], heatCoreStyle[bk2], (1.1 + eh2 * 2.7) * zoomK);
       strokeAscEdges(ascHeatCore[bk2], heatCoreStyle[bk2], (1.1 + eh2 * 2.7) * zoomK);
     }
@@ -3699,10 +3764,10 @@ function renderScene(c, w, h, dpr) {
     /* Attribute alocado: anel um pouco maior p/ a bolinha caber em qualquer zoom */
     var drawR = isAttrAlloc ? Math.max(r, 3.8) : r;
     var useArt = nodeAtlasReady && framePx >= 8;
-    var heatRing = state.heatOn && heat[i] > 0.08 && k !== 5 && k !== 6;
+    var heatRing = state.heatOn && Math.abs(ringHeat[i]) > 0.08 && k !== 5 && k !== 6;
     var colorKey = allocFlags[i] ? 6
       : heatRing
-        ? 7 + Math.min(RING_BUCKETS - 1, (POW68[(heat[i] * 1000) | 0] * RING_BUCKETS) | 0)
+        ? (ringHeat[i]<0 ? 25 : 7) + Math.min(RING_BUCKETS - 1, (POW68[(Math.abs(ringHeat[i]) * 1000) | 0] * RING_BUCKETS) | 0)
       : (k === 5 && i !== startIdx) ? 23
       : k === 6 ? 24 : k;
     var widthKey = allocFlags[i] ? 2 : (k >= 1 ? 1 : 0);
@@ -4271,11 +4336,7 @@ function esc(s) { return String(s).replace(/[&<>"]/g, function (c) {
    themselves. Saving an unchanged state is a fingerprint no-op. */
 var heatKey = null;
 function refresh() {
-  /* computeHeat() caches by its real inputs (build/intentions for the
-     scores, allocation for the distance falloff), so selection/mode/
-     pending refreshes skip it entirely; with heat off it is not
-     computed at all until toggled back on. */
-  if (state.heatOn) computeHeat(); else heatKey = null;
+  computeHeat(); /* Planner also needs direct scores with map colours off. */
   draw(); renderPanel(); ensureAttrAnimation(); scheduleSave();
 }
 function attrButtonsHtml(idx) {
@@ -4336,8 +4397,83 @@ document.addEventListener("click", function (e) {
     state.pendingAlloc = -1; refresh();
   }
 });
+function routeTable(b) {
+  var order = [], prev = b.prev.slice(), sum = new Float64Array(N);
+  for (var i=0;i<MAIN_NODE_COUNT;i++) if(b.dist[i]>0) order.push(i);
+  order.sort(function(a,c){return b.dist[a]-b.dist[c];});
+  order.forEach(function(id){
+    adj[id].forEach(function(j){
+      if(b.dist[j]===b.dist[id]-1 && sum[j]>sum[prev[id]]) prev[id]=j;
+    });
+    sum[id]=sum[prev[id]]+nodeScore[id];
+  });
+  return {dist:b.dist,prev:prev,sum:sum,order:order};
+}
+var routes, routeKey;
+function renderPlan(b,idx) {
+  var key=heatKey;
+  if(key!==routeKey || !routes){ routes=routeTable(b); routeKey=key; }
+  var budget=state.profile.budget;
+  function line(id) {
+    var d=b.dist[id], total=routes.sum[id];
+    var path=pathTo(id,routes).slice(1);
+    return '<li><button data-centre="'+id+'">'+esc(nodeName(id))+'</button> · '+d+
+      ' pt · '+total.toFixed(1)+' total · <b>'+(total/d).toFixed(1)+'/pt</b>'+
+      '<details><summary>Ver trajeto</summary>'+esc(path.map(nodeName).join(" → "))+'</details></li>';
+  }
+  var picks=routes.order.filter(function(i){
+    return b.dist[i]<=budget && nodeScore[i]>0 && routes.sum[i]>0;
+  }).sort(function(i,j){return routes.sum[j]/b.dist[j]-routes.sum[i]/b.dist[i];}).slice(0,4);
+  var html='<ol>'+picks.map(line).join("")+'</ol>';
+  if(!picks.length) html='<p>Sem rota positiva neste orçamento. Confira a build e os pontos.</p>';
+  if(idx>=0 && idx<MAIN_NODE_COUNT && b.dist[idx]>0){
+    html+='<b>Selecionado</b><ul>'+line(idx)+'</ul>';
+    var normal=pathTo(idx,b).slice(1), val=normal.reduce(function(s,i){return s+nodeScore[i];},0);
+    if(routes.sum[idx]>val+0.001) html+='<p>Alternativa de mesmo custo acima. O botão de alocação segue o trajeto padrão ('+val.toFixed(1)+' total). Confira a prévia.</p>';
+    // One candidate via each last neighbour. Reject loops and allocated detours.
+    var alt=null;
+    adj[idx].forEach(function(j){
+      if(j>=MAIN_NODE_COUNT || b.dist[j]<0 || b.dist[j]+1>budget || b.dist[j]+1<=b.dist[idx]) return;
+      var prefix=pathTo(j,routes).slice(1);
+      if(prefix.includes(idx))return;
+      var value=routes.sum[j]+nodeScore[idx], cost=prefix.length+1;
+      if(!alt || value/cost>alt.value/alt.cost)alt={path:prefix.concat(idx),cost:cost,value:value};
+    });
+    if(alt) html+='<details><summary>Desvio possível · '+alt.cost+' pt · '+(alt.value/alt.cost).toFixed(1)+
+      '/pt</summary>'+esc(alt.path.map(nodeName).join(" → "))+' · '+alt.value.toFixed(1)+
+      ' total. Apenas para comparação. A alocação padrão usa o caminho mínimo.</details>';
+    if(b.dist[idx]>budget) html+='<p>Faltam '+(b.dist[idx]-budget)+' pontos.</p>';
+  }
+  var goals=Object.keys(state.targets).map(Number).filter(function(i){return i<MAIN_NODE_COUNT && b.dist[i]>0;});
+  if(goals.length){
+    var shared=new Set(), separate=0, value=0;
+    goals.forEach(function(i){separate+=b.dist[i];pathTo(i,routes).slice(1).forEach(function(j){shared.add(j);});});
+    shared.forEach(function(i){value+=nodeScore[i];});
+    html+='<p><b>Alvos marcados · '+goals.length+'</b><br>'+shared.size+' pt únicos · '+(separate-shared.size)+
+      ' pt em comum · '+value.toFixed(1)+' total · '+(value/shared.size).toFixed(1)+'/pt · '+
+      (shared.size<=budget?'cabe no orçamento':'faltam '+(shared.size-budget)+' pt')+'</p>';
+  }
+  setHtml("routeResults",html);
+}
+function syncProfile(){
+  Object.keys(state.profile).forEach(function(k){
+    var el=$("profile-"+k);
+    if(document.activeElement!==el) el.value=state.profile[k] == null ? "" : state.profile[k];
+  });
+}
+$("planner").addEventListener("change",function(e){
+  var field=e.target.dataset.profile;
+  if(!field)return;
+  var obj=Object.assign({},state.profile);
+  obj[field]=e.target.value===""?null:Number(e.target.value);
+  state.profile=readProfile(obj);
+  e.target.value=state.profile[field] == null ? "" : state.profile[field];
+  refresh();
+});
+
 function renderPanel() {
   var b = bfs(), idx = state.selected;
+  syncProfile(); renderPlan(b,idx);
   if (idx >= 0) {
     var nd = TREE_NODES[idx];
     var nodeCluster = nodeAscendancy(idx);
@@ -4382,14 +4518,18 @@ function renderPanel() {
       }
     }
     var reasons = nodeReasons[idx];
-    if (state.heatOn && (reasons || nodeScore[idx])) {
-      meta += '<p class="kv">Sinergia (heat ' + Math.round(heat[idx] * 100) +
-        '%, score ' + nodeScore[idx].toFixed(1) + '):</p><p>' +
-        (reasons ? reasons.map(function (r) {
-          return '<span class="chip' + (r.contrib < 0 ? " neg" : "") + '">' + esc(r.term) +
-            " " + (r.contrib >= 0 ? "+" : "") + r.contrib.toFixed(1) +
-            (r.mag ? " (" + r.mag + ")" : "") + "</span>";
-        }).join("") : '<span class="chip">sem keyword da build</span>') + "</p>";
+    if (state.heatOn) {
+      meta += '<p class="kv">Afinidade própria '+nodeScore[idx].toFixed(1)+' · anel '+
+        Math.round(ringHeat[idx]*100)+'% · influência nas conexões '+Math.round(heat[idx]*100)+'%</p>';
+      if(nodeScore[idx]<0) meta+='<p style="color:#87beff">Afinidade negativa · '+
+        (Math.abs(ringHeat[idx])<=.08?'abaixo do limiar visual':'saldo frio')+'</p>';
+      if(reasons) meta += '<details><summary>Como foi calculado · tipo ×'+KIND_MULT[nodeKind[idx]]+'</summary>'+
+        reasons.map(function(r){
+          return '<p>'+(r.contrib<0?'<span style="color:#87beff">'+(r.negativeWeight?'Peso da build/intenção':'Penalidade estimada')+' · </span>':'')+'<b>'+esc(r.term)+' '+(r.contrib>0?'+':'')+r.contrib.toFixed(2)+'</b> · '+esc(r.source)+
+            (r.factor===0.5?' · condição estimada ×0,5':'')+
+            (r.note && r.factor!==0.5?' · '+esc(r.note):'')+'</p>';
+        }).join("")+'</details>';
+      else meta += '<p class="kv">Sem efeito reconhecido para a build.</p>';
     }
     setHtml("nodeMeta", meta);
   } else {
@@ -4950,6 +5090,7 @@ function exportState() {
     },
     /* UI preferences + map view, so reopening (autosave) or importing this
        state lands exactly where the player left off. */
+    profile: state.profile,
     ui: { mode: state.mode, heatOn: state.heatOn, areasOn: state.areasOn,
           view: { cx: view.cx, cy: view.cy, scale: view.scale } },
     lastAction: state.lastAction,
@@ -5135,6 +5276,7 @@ function applyStateData(data, opts) {
       setAscendancy(selCluster.id); /* show the selected node at the hub */
   }
   var viewRestored = false;
+  state.profile = readProfile(data.profile);
   state.areasOn = false; /* unless data.ui.areasOn explicitly says on */
   if (data.ui && typeof data.ui === "object") {
     if (["alloc", "target", "look"].indexOf(data.ui.mode) >= 0)
@@ -5238,6 +5380,7 @@ function eraseSavedState() {
   state.intentions = {}; state.allocated = {}; state.attributeChoices = {};
   state.targets = {}; state.pendingAlloc = -1; state.undoStack = [];
   state.selected = -1; state.mode = "alloc"; state.heatOn = true;
+  state.profile = readProfile();
   state.areasOn = false;
   state.customBuilds = [];
   state.lastAction = "Estado salvo apagado e ferramenta resetada ao padrão " +
