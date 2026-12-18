@@ -78,6 +78,13 @@ function run(){
     state.profile=readProfile();
     for(const build of BUILTIN_BUILDS.slice(1)){
       state.buildId=build.id; applyBuildClass(build);computeHeat();verifyHeat();
+      if(build.id==="dagger-poison-shadow"){
+        assert.equal(state.className,"Shadow");
+        for(const name of build.targetNotables.concat(build.laterNotables)){
+          const id=findNotable(name);
+          assert(id>=0 && bfs().dist[id]>0 && nodeScore[id]>0,name);
+        }
+      }
     }
     state.buildId=null;computeHeat();assert(!ringHeat.some(Boolean));
   }
