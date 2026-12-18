@@ -110,9 +110,20 @@ STATE EXPORT / IMPORT FORMAT  (schema "poe2-tree-state/v1")
   removal, clear and attribute change records what changed in plain words
   and can be undone. Removing a node also removes anything left
   disconnected from the start. Each allocated "Attribute" (+5 to any
-  Attribute) node lets the player choose Strength/Dexterity/Intelligence
-  (panel of the selected node + "Atributos alocados" list, with a bulk
-  "all unset become X" shortcut); the choice is exported both as
+  Attribute) node shows its choice as a coloured dot inside the ring
+  (red Strength / green Dexterity / blue Intelligence, PoE colours) and
+  pulses gold while unchosen. Clicking an allocated Attribute opens the
+  options around the node in a radial, Ubuntu-logo style (Str top,
+  Dex right, Int left, and a 4th grey hollow ✕ dot at the bottom that
+  disables the node: removes the allocation and clears the choice);
+  clicking a choice dot records it and closes, clicking elsewhere closes
+  unchanged, Esc closes too. Allocating an Attribute opens its radial
+  immediately. Right-clicking any marked node also disables it
+  (allocated: deallocates, incl. anything left disconnected; target:
+  unmarks), with no browser context menu over the map.
+  The panel (selected node + "Atributos alocados" list, with a bulk
+  "all unset become X" shortcut) mirrors the same choice; the map radial
+  is the primary interaction, never a dropdown. The choice is exported both as
   attributeChoices {nodeId: choice} and as attributeChoice on the allocated
   entry (null = allocated but not chosen yet), and imported from either.
   targetNotables order is meaningful everywhere: numbered badges on the
@@ -255,6 +266,15 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
   .attr-row .attr-name{ flex:1 1 140px; text-align:left; }
   .attr-row .attr-btns{ margin-top:0; }
   .unset{ color:#e8b34a; }
+  .attr-dot{ display:inline-block; width:10px; height:10px; border-radius:50%;
+    margin-right:6px; vertical-align:-1px; border:1px solid rgba(0,0,0,.55); }
+  .attr-dot.unset-dot{ background:transparent; border:2px solid #e8b34a;
+    animation:attrPulse 1.4s ease-in-out infinite; }
+  .attr-dot.disable-dot{ background:transparent; border:2px solid #8a8378; }
+  @keyframes attrPulse{
+    0%,100%{ transform:scale(.75); opacity:.55; box-shadow:0 0 0 0 rgba(232,179,74,.55); }
+    50%{ transform:scale(1.15); opacity:1; box-shadow:0 0 0 6px rgba(232,179,74,0); } }
+  @media (prefers-reduced-motion: reduce){ .attr-dot.unset-dot{ animation:none; } }
   button:disabled{ opacity:.45; cursor:default; }
   #lastAction{ font-size:13px; color:var(--dim); background:#100d0a;
     border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
@@ -277,7 +297,7 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
 <body>
 <header>
   <h1>PoE2 Skill Tree</h1>
-  <span class="hint">árvore passiva real (GGG 1.0.0-preview) · clique num anel para marcar onde você está e para onde vai · arraste, roda do mouse ou pinça para zoom · exporte o estado em JSON e cole na conversa com a sua IA</span>
+  <span class="hint">árvore passiva real (GGG 1.0.0-preview) · clique num anel para marcar onde você está e para onde vai · arraste, roda do mouse ou pinça para zoom · exporte o estado em JSON e cole na conversa com a sua IA · botão direito num nó marcado desabilita</span>
 </header>
 
 <div class="controls">
@@ -317,6 +337,11 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
       <br><span style="color:#ffd977">●</span> alocado ·
       <span style="color:var(--cyan)">●</span> alvo ·
       <span style="color:#c8a24a">◇</span> sugestão (depois, sem ordem)
+      <br>Attribute: <span style="color:#e5484d">●</span> Str ·
+      <span style="color:#46c26a">●</span> Dex ·
+      <span style="color:#4a8fe7">●</span> Int ·
+      <span style="color:#e8b34a">◎</span> pulsante = sem escolha (clique no nó)
+      <br><span style="color:#8a8378">✕</span> no radial / botão direito = desabilitar nó marcado
     </div>
     <div class="zoom-tools">
       <button id="zoomIn" aria-label="Aproximar">+</button>
@@ -473,8 +498,18 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     (“Alocado(s) N ponto(s): …”) e tem <strong>Desfazer</strong>. Remover um nó remove também o
     que ficar desconectado do início.</p>
     <p><strong>Attribute = escolha do jogador.</strong> Cada nó “Attribute” (+5 to any Attribute)
-    alocado deixa escolher <strong>Strength, Dexterity ou Intelligence</strong> — no painel do nó
-    selecionado e na lista “Atributos alocados” (com atalho “todos os sem escolha viram Str/Dex/Int”).
+    alocado mostra a escolha como <strong>bolinha colorida dentro do anel</strong> — vermelha
+    Strength, verde Dexterity, azul Intelligence — e <strong>pulsa dourado enquanto não foi
+    escolhido</strong>. Clicar num Attribute alocado abre as opções <strong>em volta do nó</strong>,
+    em círculo radial tipo logo do Ubuntu (Str no topo, Dex à direita, Int à esquerda e um
+    <strong>4º botão cinza vazado com ✕ embaixo, que desabilita o nó</strong> — remove a alocação
+    e limpa a escolha, junto com o que ficar desconectado; Desfazer volta atrás); clicar numa
+    bolinha de atributo grava e fecha, clicar fora fecha sem mudar.
+    <strong>Botão direito do mouse sobre qualquer nó marcado também desabilita</strong> (alocado
+    sai da alocação; alvo é desmarcado), sem abrir o menu de contexto do navegador sobre o mapa.
+    Alocar um Attribute já abre o radial dele. O painel do nó selecionado e a lista “Atributos
+    alocados” (com atalho “todos os sem escolha viram Str/Dex/Int”) só espelham a mesma escolha —
+    nada de dropdown.
     A escolha sai no JSON em <code>attributeChoices</code> (mapa id do nó → escolha) e em
     <code>attributeChoice</code> dentro de cada item de <code>allocated</code>
     (<code>null</code> = alocado mas ainda não escolhido); a importação aceita os dois lugares.
@@ -566,6 +601,19 @@ var state = {
   customBuilds: []              // imported builds (also exported with state)
 };
 var view = { cx: -2300, cy: 1500, scale: 0.105 }; // world centre + px per unit
+/* Radial Str/Dex/Int picker (Ubuntu-style dots around the node + grey ✕ disable).
+   UI-only state: the choice itself lives in state.attributeChoices. */
+var attrRadialIdx = -1, attrRadialOpenedAt = 0, attrHover = null;
+var reduceMotion = !!(window.matchMedia &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+function openAttrRadial(idx) {
+  attrRadialIdx = idx; attrRadialOpenedAt = performance.now(); attrHover = null;
+  ensureAttrAnimation();
+}
+function closeAttrRadial() {
+  attrRadialIdx = -1; attrHover = null;
+  if (typeof canvas !== "undefined" && canvas) canvas.style.cursor = "";
+}
 
 /* ── Graph ──────────────────────────────────────────────────────────────── */
 var N = TREE_NODES.length;
@@ -618,7 +666,8 @@ function allocatePath(idx) {
   state.lastAction = "Alocado(s) " + added.length + " ponto(s), nesta ordem: " +
     added.map(nodeName).join(" → ") + "." +
     (unset ? " Falta escolher Str/Dex/Int em " + unset +
-      " nó(s) Attribute novo(s) — veja “Atributos alocados”." : "");
+      " nó(s) Attribute novo(s) — eles ficam pulsando no mapa; clique num deles " +
+      "e escolha a bolinha em volta do nó." : "");
   return added;
 }
 function removeNode(idx) {
@@ -639,19 +688,46 @@ function removeNode(idx) {
   for (var key in state.allocated) if (!seen[key]) delete state.allocated[key];
   var removed = before.filter(function (k) { return !state.allocated[k]; })
     .map(function (k) { return +k; });
-  state.lastAction = "Removido(s) " + removed.length + " ponto(s): " +
+  removed.forEach(function (n) { delete state.attributeChoices[n]; });
+  if (attrRadialIdx >= 0 && !state.allocated[attrRadialIdx]) closeAttrRadial();
+  state.lastAction = "Desabilitado(s) " + removed.length + " ponto(s): " +
     removed.map(nodeName).join(", ") +
     (removed.length > 1 ? " (inclui o que ficou desconectado do início)." : ".") +
     " Desfazer volta atrás.";
   return removed;
 }
+/* Disable = remove the mark: an allocated node deallocates (with anything
+   left disconnected, attribute choice cleared); a target just unmarks.
+   Used by the radial ✕ dot, the panel ✕ button and right-click. */
+function disableNode(idx) {
+  if (state.allocated[idx]) return removeNode(idx);
+  if (state.targets[idx]) {
+    pushUndo(); delete state.targets[idx];
+    state.lastAction = "Alvo desabilitado (desmarcado): " + nodeName(idx) +
+      ". Desfazer volta atrás.";
+    return [idx];
+  }
+  return [];
+}
 
 /* ── Attribute choices, undo, path preview helpers ──────────────────────── */
+/* PoE attribute colours; angle = position in the radial around the node
+   (Strength top, Dexterity right, Intelligence left). The 4th radial dot,
+   at the bottom, is disable: grey/hollow ✕. It is NOT an attribute choice,
+   so it stays out of ATTR_OPTIONS (validAttr/counts/export never see it). */
 var ATTR_OPTIONS = [
-  { id: "strength", label: "Strength", short: "Str" },
-  { id: "dexterity", label: "Dexterity", short: "Dex" },
-  { id: "intelligence", label: "Intelligence", short: "Int" }
+  { id: "strength", label: "Strength", short: "Str", color: "#e5484d", angle: -Math.PI / 2 },
+  { id: "dexterity", label: "Dexterity", short: "Dex", color: "#46c26a", angle: 0 },
+  { id: "intelligence", label: "Intelligence", short: "Int", color: "#4a8fe7", angle: Math.PI }
 ];
+var ATTR_DISABLE = { id: "disable", label: "Desabilitar", short: "✕",
+                     color: "#8a8378", angle: Math.PI / 2 };
+function attrOption(choice) {
+  for (var k = 0; k < ATTR_OPTIONS.length; k++)
+    if (ATTR_OPTIONS[k].id === choice) return ATTR_OPTIONS[k];
+  return null;
+}
+function attrColor(choice) { var o = attrOption(choice); return o ? o.color : "#e8b34a"; }
 function isAttributeNode(idx) {
   return TREE_NODES[idx][4] === "Attribute" &&
     TREE_NODES[idx][5].indexOf("any Attribute") >= 0;
@@ -688,11 +764,12 @@ function undoLast() {
   var s = state.undoStack.pop(); if (!s) return;
   state.allocated = s.allocated; state.targets = s.targets;
   state.attributeChoices = s.attributeChoices; state.selected = s.selected;
-  state.pendingAlloc = -1;
+  state.pendingAlloc = -1; closeAttrRadial();
   state.lastAction = "Desfeito. Confira a alocação — nada além disso foi mexido.";
   refresh();
 }
 function setAttributeChoice(idx, choice) {
+  if (attrRadialIdx === idx) closeAttrRadial();
   pushUndo();
   if (state.attributeChoices[idx] === choice) delete state.attributeChoices[idx];
   else state.attributeChoices[idx] = choice;
@@ -706,6 +783,7 @@ function bulkAttributeChoice(choice) {
   var unset = Object.keys(state.allocated).map(function (k) { return +k; })
     .filter(function (idx) { return isAttributeNode(idx) && !state.attributeChoices[idx]; });
   if (!unset.length) return;
+  closeAttrRadial();
   pushUndo();
   unset.forEach(function (idx) { state.attributeChoices[idx] = choice; });
   state.lastAction = unset.length + " nó(s) Attribute sem escolha marcado(s) como +5 " +
@@ -829,9 +907,126 @@ var KIND_R_MAX = { 0: 7, 1: 11, 2: 16, 3: 10, 4: 13, 5: 15 };
 var KIND_RING = { 0: "rgba(143,123,95,.48)", 1: "rgba(172,133,76,.58)",
   2: "rgba(196,154,88,.72)", 3: "rgba(84,150,158,.62)",
   4: "rgba(150,128,94,.22)", 5: "rgba(200,162,74,.85)" };
+/* ── Attribute radial + unset pulse ───────────────────────────────────────
+   Allocated Attribute with a choice: solid coloured dot inside the ring
+   (red Str / green Dex / blue Int). Allocated but unchosen: gold pulse
+   (expanding halo + blinking hollow dot) until the player chooses.
+   Clicking an allocated Attribute opens the options around the node,
+   Ubuntu-logo style (Str top, Dex right, Int left, grey hollow ✕ disable
+   at the bottom); clicking a choice dot records it and closes, clicking
+   the ✕ disables the node, clicking anywhere else closes unchanged. */
+function hasUnsetAttr() {
+  for (var key in state.allocated) {
+    var idx = +key;
+    if (isAttributeNode(idx) && !state.attributeChoices[idx]) return true;
+  }
+  return false;
+}
+var attrAnimRunning = false, attrAnimLast = 0;
+function ensureAttrAnimation() {
+  if (attrAnimRunning || reduceMotion) return;
+  function needed() {
+    return hasUnsetAttr() ||
+      (attrRadialIdx >= 0 && performance.now() - attrRadialOpenedAt < 240);
+  }
+  if (!needed()) return;
+  attrAnimRunning = true;
+  requestAnimationFrame(function tick(now) {
+    if (now - attrAnimLast >= 50) { attrAnimLast = now; draw(); }
+    if (needed()) requestAnimationFrame(tick);
+    else attrAnimRunning = false;
+  });
+}
+function attrRadialGeometry(idx) {
+  var nd = TREE_NODES[idx], c = toScreen(nd[1], nd[2]);
+  var w = +canvas.dataset.w, h = +canvas.dataset.h;
+  var pop = reduceMotion ? 1 :
+    Math.min(1, (performance.now() - attrRadialOpenedAt) / 170);
+  var ease = 1 - Math.pow(1 - pop, 3);
+  var orbit = 42 * (0.5 + 0.5 * ease), optR = 18 * (0.65 + 0.35 * ease);
+  var options = ATTR_OPTIONS.concat([ATTR_DISABLE]).map(function (o) {
+    var x = c[0] + Math.cos(o.angle) * orbit, y = c[1] + Math.sin(o.angle) * orbit;
+    x = Math.min(Math.max(x, optR + 4), Math.max(optR + 4, w - optR - 4));
+    y = Math.min(Math.max(y, optR + 4), Math.max(optR + 4, h - optR - 4));
+    return { id: o.id, label: o.label, short: o.short, color: o.color,
+             angle: o.angle, x: x, y: y };
+  });
+  return { cx: c[0], cy: c[1], orbit: orbit, optR: optR, options: options };
+}
+function attrRadialHit(px, py) {
+  if (attrRadialIdx < 0) return null;
+  var geo = attrRadialGeometry(attrRadialIdx);
+  for (var k = 0; k < geo.options.length; k++) {
+    var o = geo.options[k];
+    if (Math.hypot(px - o.x, py - o.y) <= geo.optR + 7) return o;
+  }
+  return null;
+}
+function drawAttrRadial() {
+  var idx = attrRadialIdx, geo = attrRadialGeometry(idx);
+  var current = state.attributeChoices[idx];
+  /* dark disc behind, so the options read over the tree */
+  ctx.beginPath(); ctx.arc(geo.cx, geo.cy, geo.orbit + geo.optR + 8, 0, 7);
+  ctx.fillStyle = "rgba(8,6,4,.66)"; ctx.fill();
+  ctx.strokeStyle = "rgba(200,162,74,.28)"; ctx.lineWidth = 1; ctx.stroke();
+  /* Ubuntu-style arc segments between the four dots */
+  geo.options.forEach(function (o) {
+    ctx.beginPath();
+    ctx.arc(geo.cx, geo.cy, geo.orbit, o.angle + 0.42, o.angle + Math.PI / 2 - 0.42);
+    ctx.strokeStyle = o.color; ctx.globalAlpha = 0.75; ctx.lineWidth = 3;
+    ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.moveTo(geo.cx, geo.cy); ctx.lineTo(o.x, o.y);
+    ctx.strokeStyle = "rgba(232,220,196,.22)"; ctx.lineWidth = 1; ctx.stroke();
+  });
+  /* anchor ring on the node itself */
+  ctx.beginPath(); ctx.arc(geo.cx, geo.cy, 10, 0, 7);
+  ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.6; ctx.stroke();
+  geo.options.forEach(function (o) {
+    var r = geo.optR + (attrHover === o.id ? 3 : 0);
+    if (current === o.id) {
+      ctx.beginPath(); ctx.arc(o.x, o.y, r + 3.5, 0, 7);
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(o.x, o.y, r, 0, 7);
+    /* disable dot: grey and hollow, so it never reads as a 4th attribute */
+    ctx.fillStyle = o.id === "disable" ? "rgba(20,18,15,.92)" : o.color; ctx.fill();
+    ctx.strokeStyle = o.id === "disable" ? o.color : "rgba(0,0,0,.65)";
+    ctx.lineWidth = o.id === "disable" ? 2 : 1.5; ctx.stroke();
+    ctx.font = o.id === "disable" ? "bold 15px Georgia,serif"
+                                   : "bold 9.5px Georgia,serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 3;
+    ctx.fillStyle = o.id === "disable" ? "#c9c2b4" : "#fff";
+    ctx.fillText(o.short.toUpperCase(), o.x, o.y + 0.5);
+    ctx.shadowBlur = 0; ctx.textBaseline = "alphabetic";
+  });
+  var hoverOpt = attrHover === "disable" ? ATTR_DISABLE : attrOption(attrHover);
+  if (hoverOpt) {
+    var text = hoverOpt.id === "disable"
+      ? "Desabilitar nó (remover alocação)" : "+5 " + hoverOpt.label;
+    ctx.font = "12.5px Georgia,serif";
+    var tw = ctx.measureText(text).width + 18;
+    var tx = Math.min(Math.max(geo.cx - tw / 2, 6),
+      Math.max(6, +canvas.dataset.w - tw - 6));
+    var ty = Math.max(6, geo.cy - geo.orbit - geo.optR - 34);
+    ctx.fillStyle = "rgba(12,10,7,.94)";
+    ctx.strokeStyle = hoverOpt.color; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.rect(tx, ty, tw, 24); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#e8dcc4"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(text, tx + tw / 2, ty + 12.5);
+    ctx.textBaseline = "alphabetic";
+  }
+}
 function draw() {
   var dpr = +canvas.dataset.dpr || 1, w = +canvas.dataset.w, h = +canvas.dataset.h;
   if (!w) return;
+  if (attrRadialIdx >= 0 &&
+      (!state.allocated[attrRadialIdx] || !isAttributeNode(attrRadialIdx)))
+    closeAttrRadial();
+  var nowMs = performance.now();
+  var pulsePhase = reduceMotion ? 0.5 : (nowMs / 1400) % 1;
+  var pulseBlink = reduceMotion ? 0.9 : 0.62 + 0.38 * Math.sin(nowMs / 220);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
   var b = bfs(), selPath = state.selected >= 0 ? pathTo(state.selected, b) : null;
@@ -931,15 +1126,50 @@ function draw() {
     else if (state.heatOn && heat[i] > 0.08 && k !== 4 && k !== 5)
       ring = heatColor(Math.pow(heat[i], 0.68), 0.65 + heat[i] * 0.35);
     else if (k === 5 && i !== startIndex()) ring = "rgba(150,128,94,.55)";
+    /* Attribute alocado: anel um pouco maior p/ a bolinha caber em qualquer zoom */
+    var isAttrAlloc = !!state.allocated[i] && isAttributeNode(i);
+    var attrChoice = isAttrAlloc ? state.attributeChoices[i] : null;
+    var attrUnset = isAttrAlloc && !attrChoice;
+    var drawR = isAttrAlloc ? Math.max(r, 3.8) : r;
+    if (attrUnset) {
+      /* sem escolha: halo dourado expandindo, chama atenção até escolher */
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], drawR + 2 + pulsePhase * 8, 0, 7);
+      ctx.strokeStyle = "rgba(232,179,74," + ((1 - pulsePhase) * 0.85).toFixed(3) + ")";
+      ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(p[0], p[1], drawR + 2.5, 0, 7);
+      ctx.strokeStyle = "rgba(232,179,74," + (0.3 + 0.35 * pulseBlink).toFixed(3) + ")";
+      ctx.lineWidth = 1.4; ctx.stroke();
+    }
     /* interior escuro + anel fino */
-    ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7);
+    ctx.beginPath(); ctx.arc(p[0], p[1], drawR, 0, 7);
     ctx.fillStyle = k === 4 ? "rgba(10,8,6,.25)" : "rgba(10,8,6,.88)";
     ctx.fill();
     ctx.strokeStyle = ring;
     ctx.lineWidth = state.allocated[i] ? 1.9 : (k >= 1 ? 1.25 : 1.0);
     ctx.stroke();
-    /* pontinho central no lugar do ícone */
-    if (k !== 4 && r > 4.6) {
+    if (attrChoice) {
+      /* bolinha colorida dentro do anel: vermelho Str, verde Dex, azul Int */
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], Math.max(2.1, drawR * 0.55), 0, 7);
+      ctx.fillStyle = attrColor(attrChoice); ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 0.8; ctx.stroke();
+    } else if (attrUnset) {
+      /* bolinha vazada piscando (+ "?" quando há espaço) = falta escolher */
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], Math.max(1.7, drawR * 0.48), 0, 7);
+      ctx.fillStyle = "rgba(232,179,74," + (0.14 + 0.2 * pulseBlink).toFixed(3) + ")";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(232,179,74," + pulseBlink.toFixed(3) + ")";
+      ctx.lineWidth = 1.4; ctx.stroke();
+      if (drawR >= 5.5) {
+        ctx.font = "bold 9px Georgia,serif"; ctx.textAlign = "center";
+        ctx.textBaseline = "middle"; ctx.fillStyle = "#e8b34a";
+        ctx.fillText("?", p[0], p[1] + 0.5);
+        ctx.textBaseline = "alphabetic";
+      }
+    } else if (k !== 4 && r > 4.6) {
+      /* pontinho central no lugar do ícone */
       ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(0.9, r * 0.22), 0, 7);
       ctx.fillStyle = ring; ctx.fill();
     }
@@ -963,11 +1193,11 @@ function draw() {
     }
     if (state.targets[i]) {
       ctx.strokeStyle = "#2dd4bf"; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.arc(p[0], p[1], r + 4, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(p[0], p[1], drawR + 4, 0, 7); ctx.stroke();
     }
-    if (i === state.selected) {
+    if (i === state.selected && i !== attrRadialIdx) {
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.arc(p[0], p[1], r + 7, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(p[0], p[1], drawR + 7, 0, 7); ctx.stroke();
     }
     var showLabel = (k === 5 && view.scale > 0.017) ||
       (k === 2 && (view.scale > 0.04 ||
@@ -993,6 +1223,8 @@ function draw() {
       try { ctx.letterSpacing = "0px"; } catch (e) {}
     }
   }
+  if (attrRadialIdx >= 0) drawAttrRadial();
+  ensureAttrAnimation();
 }
 
 /* ── Pointer interaction: pan / pinch / wheel / click ───────────────────── */
@@ -1019,14 +1251,36 @@ canvas.addEventListener("pointermove", function (e) {
 function endPointer(e) {
   var wasClick = dragMoved <= 4 && Object.keys(pointers).length === 1;
   delete pointers[e.pointerId]; lastPinch = 0;
-  if (wasClick) handleClick(e.offsetX, e.offsetY);
+  if (!wasClick) return;
+  /* right button (or Ctrl+click) disables; left/touch is the normal click.
+     A right-drag still pans: only a click without drag disables. */
+  if (e.button === 2 || (e.button === 0 && e.ctrlKey))
+    handleRightClick(e.offsetX, e.offsetY);
+  else if (e.button === 0 || e.button === undefined)
+    handleClick(e.offsetX, e.offsetY);
 }
 canvas.addEventListener("pointerup", endPointer);
 canvas.addEventListener("pointercancel", function (e) { delete pointers[e.pointerId]; lastPinch = 0; });
+/* right-click disables marked nodes (handleRightClick); never show the
+   browser context menu over the map */
+canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 canvas.addEventListener("wheel", function (e) {
   e.preventDefault();
   zoomAt(e.offsetX, e.offsetY, e.deltaY < 0 ? 1.16 : 1 / 1.16);
 }, { passive: false });
+/* hover nas bolinhas do radial: cresce e mostra "+5 Strength/Dexterity/Intelligence" ou "Desabilitar nó" */
+canvas.addEventListener("pointermove", function (e) {
+  if (attrRadialIdx < 0) return;
+  var hit = attrRadialHit(e.offsetX, e.offsetY), id = hit ? hit.id : null;
+  if (id !== attrHover) {
+    attrHover = id;
+    canvas.style.cursor = id ? "pointer" : "grab";
+    draw();
+  }
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && attrRadialIdx >= 0) { closeAttrRadial(); draw(); }
+});
 function zoomAt(px, py, factor) {
   var before = toWorld(px, py);
   view.scale = Math.min(0.6, Math.max(0.008, view.scale * factor));
@@ -1045,9 +1299,25 @@ function pickNode(px, py) {
   return Math.sqrt(bestD) <= tol ? best : -1;
 }
 function handleClick(px, py) {
+  if (attrRadialIdx >= 0) {
+    /* radial aberto: bolinha de atributo grava e fecha, a cinza ✕ desabilita
+       o nó; qualquer outro clique só fecha, sem mudar nada */
+    var hit = attrRadialHit(px, py), ridx = attrRadialIdx;
+    closeAttrRadial();
+    state.selected = ridx; state.pendingAlloc = -1;
+    if (hit && hit.id === "disable") { disableNode(ridx); refresh(); }
+    else if (hit && state.attributeChoices[ridx] !== hit.id)
+      setAttributeChoice(ridx, hit.id);
+    else refresh();
+    return;
+  }
   var idx = pickNode(px, py);
   if (idx < 0) { state.selected = -1; state.pendingAlloc = -1; refresh(); return; }
   state.selected = idx;
+  if (state.allocated[idx] && isAttributeNode(idx)) {
+    /* Attribute alocado: abre as bolinhas em volta do nó (✕ cinza desabilita; botão direito também) */
+    state.pendingAlloc = -1; openAttrRadial(idx); refresh(); return;
+  }
   if (state.mode === "alloc") {
     if (state.allocated[idx]) { state.pendingAlloc = -1; removeNode(idx); }
     else {
@@ -1056,13 +1326,38 @@ function handleClick(px, py) {
         /* first click only previews: list every node that would enter,
            so travel nodes (e.g. Block) never slip in silently */
         state.pendingAlloc = idx;
-      } else { state.pendingAlloc = -1; allocatePath(idx); }
+      } else {
+        state.pendingAlloc = -1; allocatePath(idx);
+        /* alocou um Attribute: já abre o radial p/ escolher a bolinha */
+        if (state.allocated[idx] && isAttributeNode(idx) &&
+            !state.attributeChoices[idx]) openAttrRadial(idx);
+      }
     }
   } else if (state.mode === "target") {
     state.pendingAlloc = -1;
     if (state.targets[idx]) delete state.targets[idx];
     else if (!state.allocated[idx] && kind(idx) !== 4 && kind(idx) !== 5) state.targets[idx] = true;
   } else state.pendingAlloc = -1;
+  refresh();
+}
+/* Right-click: disable the marked node under the cursor (allocated ->
+   deallocate incl. disconnected leftovers; target -> unmark). Unmarked
+   node is only selected, never allocated. No context menu (prevented). */
+function handleRightClick(px, py) {
+  if (attrRadialIdx >= 0) {
+    var hit = attrRadialHit(px, py), ridx = attrRadialIdx;
+    if ((hit && hit.id === "disable") || (!hit && pickNode(px, py) === ridx)) {
+      closeAttrRadial(); state.selected = ridx; state.pendingAlloc = -1;
+      disableNode(ridx); refresh(); return;
+    }
+    closeAttrRadial();
+    if (hit) { state.selected = ridx; refresh(); return; }
+    /* else fall through: right-click on another marked node disables it */
+  }
+  var idx = pickNode(px, py);
+  if (idx < 0) { refresh(); return; }
+  state.selected = idx; state.pendingAlloc = -1;
+  if (state.allocated[idx] || state.targets[idx]) disableNode(idx);
   refresh();
 }
 function fitView() {
@@ -1077,24 +1372,48 @@ function centreOn(idx, scale) {
   if (scale) view.scale = scale;
   draw();
 }
+/* jump to a node from a panel list; allocated Attribute opens its radial */
+function focusNode(idx) {
+  state.selected = idx; state.pendingAlloc = -1;
+  centreOn(idx, Math.max(view.scale, 0.07));
+  if (state.allocated[idx] && isAttributeNode(idx)) openAttrRadial(idx);
+  else closeAttrRadial();
+  draw(); renderPanel();
+}
 
 /* ── Side panel ─────────────────────────────────────────────────────────── */
 var $ = function (id) { return document.getElementById(id); };
 var KIND_LABEL = { 0: "Nó pequeno", 1: "Notable", 2: "Keystone", 3: "Jewel socket", 4: "Mastery (centro de cluster, não alocável)", 5: "Início de classe" };
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) {
   return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-function refresh() { computeHeat(); draw(); renderPanel(); }
+function refresh() { computeHeat(); draw(); renderPanel(); ensureAttrAnimation(); }
 function attrButtonsHtml(idx) {
-  return ATTR_OPTIONS.map(function (o) {
+  var html = ATTR_OPTIONS.map(function (o) {
+    var pressed = state.attributeChoices[idx] === o.id;
     return '<button data-attr-choice="' + o.id + '" data-attr-idx="' + idx +
-      '" aria-pressed="' + (state.attributeChoices[idx] === o.id) + '">' +
+      '" aria-pressed="' + pressed + '"' +
+      (pressed ? ' style="border-color:' + o.color + '"' : "") + ">" +
+      '<span class="attr-dot" style="background:' + o.color + '"></span>' +
       o.short + "</button>";
   }).join("");
+  if (state.allocated[idx])
+    html += '<button data-attr-disable="' + idx +
+      '" title="Desabilitar nó (remover alocação)"' +
+      ' aria-label="Desabilitar nó Attribute id ' + TREE_NODES[idx][0] + '">' +
+      '<span class="attr-dot disable-dot"></span>✕ Desabilitar</button>';
+  return html;
 }
 function bindAttrButtons(root) {
   root.querySelectorAll("[data-attr-choice]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       setAttributeChoice(+btn.dataset.attrIdx, btn.dataset.attrChoice);
+    });
+  });
+  root.querySelectorAll("[data-attr-disable]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var idx = +btn.dataset.attrDisable;
+      state.selected = idx; state.pendingAlloc = -1;
+      disableNode(idx); refresh();
     });
   });
 }
@@ -1141,8 +1460,15 @@ function renderPanel() {
     var choice = state.attributeChoices[idx];
     $("attrChoice").innerHTML = '<div class="attr-choice"><p class="kv">Este nó é ' +
       "<b>+5 to any Attribute</b> — no jogo, você pegou o quê?" +
-      (choice ? " Marcado: <b>+5 " + attrShort(choice) + "</b> (clique de novo para limpar)."
-              : ' <span class="unset">Ainda sem escolha.</span>') +
+      (choice ? ' Marcado: <span class="attr-dot" style="background:' +
+                attrColor(choice) + '"></span><b>+5 ' + attrShort(choice) +
+                "</b> (clique de novo para limpar)."
+              : ' <span class="unset">Ainda sem escolha — ele fica pulsando no mapa.</span>') +
+      (state.allocated[idx]
+        ? " Clique no nó no mapa: abrem as bolinhas em volta dele " +
+          "(vermelha Str, verde Dex, azul Int e a cinza ✕ embaixo, que desabilita o nó). " +
+          "Botão direito num nó marcado também desabilita."
+        : " Ao alocar, ele pulsa até você escolher a bolinha.") +
       '</p><div class="attr-btns" role="group" aria-label="Escolher atributo">' +
       attrButtonsHtml(idx) + "</div></div>";
     bindAttrButtons($("attrChoice"));
@@ -1165,7 +1491,10 @@ function renderPanel() {
       "</div></div>";
     $("pathPreview").querySelector("[data-confirm-alloc]")
       .addEventListener("click", function () {
-        state.pendingAlloc = -1; allocatePath(idx); refresh();
+        state.pendingAlloc = -1; allocatePath(idx);
+        if (state.allocated[idx] && isAttributeNode(idx) &&
+            !state.attributeChoices[idx]) openAttrRadial(idx);
+        refresh();
       });
     var cancelBtn = $("pathPreview").querySelector("[data-cancel-alloc]");
     if (cancelBtn) cancelBtn.addEventListener("click", function () {
@@ -1200,7 +1529,7 @@ function renderPanel() {
     "</b> · build <b>" + (build ? esc(build.name) : "desligada") + "</b>";
   $("lastAction").textContent = state.lastAction ||
     "Alocar um caminho com mais de 1 ponto mostra antes cada nó que entra — " +
-    "nada entra escondido. Se errar a marcação, use Desfazer.";
+    "nada entra escondido. Botão direito num nó marcado desabilita; se errar a marcação, use Desfazer.";
   $("btnUndo").disabled = !state.undoStack.length;
   var tKeys = Object.keys(state.targets);
   $("targetList").innerHTML = tKeys.length ? tKeys.map(function (key) {
@@ -1261,23 +1590,31 @@ function renderPanel() {
     if (ch && attrCounts[ch] !== undefined) attrCounts[ch]++; else attrUnset++;
   });
   $("attrSummary").innerHTML = attrIdx.length
-    ? "<b>" + attrIdx.length + "</b> nó(s) Attribute alocado(s): Str <b>+" +
-      attrCounts.strength * 5 + "</b> · Dex <b>+" + attrCounts.dexterity * 5 +
-      "</b> · Int <b>+" + attrCounts.intelligence * 5 + "</b>" +
-      (attrUnset ? ' · <span class="unset">' + attrUnset + " sem escolha</span>"
+    ? "<b>" + attrIdx.length + "</b> nó(s) Attribute alocado(s): " +
+      ATTR_OPTIONS.map(function (o) {
+        return '<span class="attr-dot" style="background:' + o.color + '"></span>' +
+          o.short + " <b>+" + attrCounts[o.id] * 5 + "</b>";
+      }).join(" · ") +
+      (attrUnset ? ' · <span class="unset">' + attrUnset +
+                   " sem escolha (pulsando no mapa)</span>"
                  : " · todos escolhidos")
-    : "Nenhum nó Attribute alocado ainda. Quando alocar um, escolha aqui se ele é Str, Dex ou Int.";
+    : "Nenhum nó Attribute alocado ainda. Quando alocar um, ele pulsa no mapa " +
+      "até você clicar nele e escolher a bolinha: vermelha Str, verde Dex, azul Int.";
   $("attrList").innerHTML =
     (attrUnset
       ? '<div class="attr-row"><span class="kv">Todos os sem escolha viram:</span>' +
         '<div class="attr-btns">' + ATTR_OPTIONS.map(function (o) {
-          return '<button data-attr-bulk="' + o.id + '">' + o.short + "</button>";
+          return '<button data-attr-bulk="' + o.id + '">' +
+            '<span class="attr-dot" style="background:' + o.color + '"></span>' +
+            o.short + "</button>";
         }).join("") + "</div></div>"
       : "") +
     attrIdx.map(function (a) {
       var ch = state.attributeChoices[a];
       return '<div class="attr-row"><button class="attr-name" data-centre="' + a +
-        '">Attribute · id ' + TREE_NODES[a][0] + " — " +
+        '">' + (ch ? '<span class="attr-dot" style="background:' + attrColor(ch) + '"></span>'
+                   : '<span class="attr-dot unset-dot"></span>') +
+        "Attribute · id " + TREE_NODES[a][0] + " — " +
         (ch ? "<b>+" + "5 " + attrShort(ch) + "</b>"
             : '<span class="unset">sem escolha</span>') +
         '</button><div class="attr-btns" role="group" aria-label="Escolher atributo do nó ' +
@@ -1288,10 +1625,7 @@ function renderPanel() {
     btn.addEventListener("click", function () { bulkAttributeChoice(btn.dataset.attrBulk); });
   });
   document.querySelectorAll("[data-centre]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var t = +btn.dataset.centre; state.selected = t; state.pendingAlloc = -1;
-      centreOn(t, Math.max(view.scale, 0.07)); renderPanel();
-    });
+    btn.addEventListener("click", function () { focusNode(+btn.dataset.centre); });
   });
 }
 
@@ -1349,7 +1683,10 @@ $("heatToggle").addEventListener("click", function () {
 });
 $("btnAlloc").addEventListener("click", function () {
   if (state.selected >= 0) {
-    state.pendingAlloc = -1; allocatePath(state.selected); refresh();
+    state.pendingAlloc = -1; allocatePath(state.selected);
+    if (state.allocated[state.selected] && isAttributeNode(state.selected) &&
+        !state.attributeChoices[state.selected]) openAttrRadial(state.selected);
+    refresh();
   } });
 $("btnTarget").addEventListener("click", function () {
   var idx = state.selected; if (idx < 0) return;
@@ -1370,7 +1707,7 @@ $("btnRemove").addEventListener("click", function () {
 $("btnUndo").addEventListener("click", undoLast);
 $("btnClearAlloc").addEventListener("click", function () {
   if (!Object.keys(state.allocated).length) return;
-  pushUndo(); state.allocated = {}; state.pendingAlloc = -1;
+  pushUndo(); state.allocated = {}; state.attributeChoices = {}; state.pendingAlloc = -1; closeAttrRadial();
   state.lastAction = "Alocação limpa. Desfazer traz tudo de volta.";
   refresh();
 });
@@ -1405,10 +1742,7 @@ $("search").addEventListener("input", function (e) {
       ' <span class="dist">' + KIND_LABEL[kind(idx)].toLowerCase() + "</span></button>";
   }).join("") || '<p class="kv">Nada encontrado.</p>';
   box.querySelectorAll("[data-search]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var t = +btn.dataset.search; state.selected = t; state.pendingAlloc = -1;
-      centreOn(t, Math.max(view.scale, 0.07)); renderPanel();
-    });
+    btn.addEventListener("click", function () { focusNode(+btn.dataset.search); });
   });
 });
 
