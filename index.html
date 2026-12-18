@@ -88,18 +88,32 @@ TREE DATA
   centre is background art in game). Membership is OUR documented
   inference (below) and the area is OUR construction: a Gaussian
   influence field over the section's members,
-    F(p) = sum_i w_i * exp(-d_i^2 / (2 sigma^2)),
-  sigma = 120 world units, weights small 1.0 / notable 2.0 /
-  keystone 3.0 / mastery centre 1.5 (notables irradiate more), area
-  = { F >= 0.60 }. Areas MAY overlap and a node may participate in
+    F(p) = sum_i w_i * exp(-d_i^2 / (2 sigma_i^2)),
+  sigma_i = 1.5x the member's reference frame radius (the saved
+  version's frame table: small frame 118 -> sigma 88.5, notable
+  196 -> 147, mastery centre 124 -> 93; frames drawn here are 0.72x
+  that table, sigma deliberately is not), weights small 1.0 /
+  notable 1.25 / mastery centre 1.4, area = { F >= 0.55 } — the
+  CONVERGED spec: the saved version calibrated better and this file
+  uses its exact numbers. Areas MAY overlap and a node may participate in
   two areas: no negative area, no equidistant frontier (both were
   tried and read as broken — pinched bands, zigzag notches). Each
   section fills separately behind heat/connections so the faint
   alpha STACKS where areas overlap. Contours precomputed once by
-  marching squares (26-unit grid, directed tracing, simplified +
-  lightly rounded; geometry boot ~1.8s total in this VM including
-  data parse), bbox-culled per section, fading out toward whole-tree
-  zoom (gone at scale <= 0.02, full at 0.045). The zone name is
+  marching squares (26-unit grid, undirected endpoint chaining —
+  directed tracing severed a lobe at a saddle pinch — simplified +
+  lightly rounded), bbox-culled per section, fading out toward
+  whole-tree zoom (gone at scale <= 0.02, full at 0.045). AREAS ARE
+  OFF BY DEFAULT (Joe, 2026-12-18, photo of the Elemental/Minion
+  region: as shipped they were unintelligible); the visible "Áreas
+  de mastery" toggle in the top bar turns them on, fine calibration
+  continues in the saved version, and this site only defaults them
+  on once settled there. ui.areasOn persists ONLY an explicit toggle
+  choice: a state saved before the toggle existed has no areasOn and
+  opens with areas off on first load of this version, never
+  inheriting the old always-on rendering; toggling on and reopening
+  respects that choice. Zone names still show (anti-collision below)
+  with areas off. The zone name is
   placed at a precomputed max-clearance anchor inside the area
   (ranked by distance from every icon disc) and hidden at zooms
   where no anchor is collision-free — never on top of a node;
@@ -109,19 +123,20 @@ TREE DATA
   85, notable 141 world units) so icons fit the node spacing
   (median nearest-neighbour 186) instead of swallowing the zones.
   VERIFIED on the embedded data (ring parity + sampled grid,
-  masteryAreaStats in code): 435 sections -> 471 outer fragments
-  (25 sections split, 9 holes), total claimed area 210.9M world
-  units^2, median section 448.9k, largest 1.513M; every member
-  (2,825/2,825) and every centre inside its own area, whole icon
-  discs included; 0 spikes, 0 self-intersections, 8 zigzag vertices
-  (turn >55deg on a <40-unit edge) across all rings; overlap is
-  measured, not forbidden: 5,147 of 78,418 sampled covered points
-  (step 50, 6.6%) lie in two or more areas and 137 foreign nodes
-  sit inside some other section's area. Minion Mastery (Self
-  Sacrificing) area 131.8k -> 391.9k and Movement Mastery 128.7k ->
-  375.7k vs the tangent spec: the thematic field deliberately
-  claims the influence zone, not the minimal capsule. Same numeric
-  spec as the saved version.
+  masteryAreaStats in code): 435 sections -> 557 outer fragments
+  (71 sections split, 24 holes), total claimed area 179.20M world
+  units^2, median section 385.1k, largest 1.343M; every member frame
+  disc inside its own area (3,260/3,260 counting centres), centres
+  435/435, 0 angles < 30deg across all rings; overlap is measured,
+  not forbidden: 3,582 of 67,512 sampled covered points (step 50,
+  5.3%) lie in two or more areas and 70 foreign nodes sit inside
+  some other section's area. Minion Mastery area 254.7k and Movement
+  Mastery 251.3k. PARITY with the saved version (same spec, float
+  coordinates): it measures 179.37M / 558 fragments / 3,260/3,260 /
+  435/435 / 0 angles < 30deg; the residual here (179.20M, 557;
+  0.10% and 1 fragment) is the integer coordinates embedded in this
+  file. Do not re-tune sigma/threshold/weights in this file alone —
+  calibration happens in the saved version and converges here.
   Members come first from the official groups (the mastery's group
   plus its notables' groups; Attribute/jewel/keystone/class-start
   excluded, capped 950 units from the centre). But the export's groups
@@ -217,9 +232,10 @@ TREE DATA
   ascendancy to none (builds/state may select one explicitly).
   Mastery zones are untouched by all of this: the section builder and
   spatial grid run on the main tree only (MAIN_NODE_COUNT), and the
-  approved geometry (Gaussian influence field, sigma 120, threshold
-  0.60, weights 1.0/2.0/3.0/1.5, 471 fragments) is the reference
-  the saved version converges to.
+  converged geometry (Gaussian influence field, sigma 1.5x reference
+  frame radius, threshold 0.55, weights 1.0/1.25/1.4, 557 fragments
+  here vs 558 in the saved version on float coordinates), OFF by
+  default behind the Áreas toggle.
   To refresh after a patch: re-download data.json AND the three atlas
   WebPs + frame maps from that repo (same commit), rebuild
   TREE_NODES as [id, x, y, kind, name, statsString] rows (kind: 0 small,
@@ -332,7 +348,7 @@ STATE EXPORT / IMPORT FORMAT  (schema "poe2-tree-state/v1")
                    "nextBuildTarget": { "order": 5, "name": …, "distancePoints": n } | null,
                    "targetsWithDistance": [{ "name": …, "id": …,
                      "distancePoints": n, "pathNotables": ["…", …] }] },
-      "ui": { "mode": "alloc", "heatOn": true,
+      "ui": { "mode": "alloc", "heatOn": true, "areasOn": false,
               "view": { "cx": …, "cy": …, "scale": … } },
       "lastAction": "plain-words record of the last change",
       "builds": [ …imported/custom builds, so the file+state stay portable… ] }
@@ -523,14 +539,17 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
   .controls-inner{ display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; }
   .controls .field{ flex-direction:row; align-items:center; gap:8px; }
   .field-build{ order:1; } .field-class{ order:2; } .field-ascendancy{ order:3; }
-  .field-mode{ order:4; } .field-heat{ order:5; } .field-intentions{ order:6; }
+  .field-mode{ order:4; } .field-heat{ order:5; } .field-areas{ order:6; }
+  .field-intentions{ order:7; }
   .controls label{ letter-spacing:.06em; font-size:11.5px; text-transform:uppercase; }
   .field{ display:flex; flex-direction:column; gap:4px; }
   #menuBtn{ display:none; }
-  .bar-help{ display:none; order:7; }
-  #heatToggle{ border-radius:999px; }
+  .bar-help{ display:none; order:8; }
+  #heatToggle,#areasToggle{ border-radius:999px; }
   #heatToggle[aria-pressed="true"]{ background:linear-gradient(180deg,#4a2410,#331708);
     border-color:#d2691e; color:#ffb154; }
+  #areasToggle[aria-pressed="true"]{ background:linear-gradient(180deg,#3a2c10,#241a08);
+    border-color:var(--gold); color:var(--gold2); }
   .seg{ display:flex; gap:3px; padding:3px; background:#100d09;
     border:1px solid var(--line); border-radius:999px; }
   .seg button{ border:1px solid transparent; border-radius:999px; background:transparent;
@@ -676,7 +695,7 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     .field-mode{ flex:1 1 auto; }
     .field-mode .seg{ width:100%; }
     .field-mode .seg button{ flex:1; min-height:44px; padding:6px 8px; font-size:14px; }
-    #heatToggle{ min-height:44px; padding:8px 14px; }
+    #heatToggle,#areasToggle{ min-height:44px; padding:8px 14px; }
     .bar-more{ display:none; }
     body.controls-open .bar-more{ display:flex; flex-direction:column; gap:12px;
       position:absolute; top:calc(100% + 1px); left:0; right:0; z-index:40;
@@ -774,6 +793,10 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     <div class="field field-heat">
       <button id="heatToggle" aria-pressed="true">Calor de sinergia</button>
     </div>
+    <div class="field field-areas">
+      <button id="areasToggle" aria-pressed="false"
+        title="Áreas temáticas de influência das seções de mastery (desligadas por padrão)">Áreas de mastery (off)</button>
+    </div>
     <button id="menuBtn" aria-expanded="false" aria-controls="barMore" aria-label="Mais controles: classe, ascendência, intenções e ajuda">☰ Painel</button>
   </div>
   <div class="bar-more" id="barMore">
@@ -822,7 +845,7 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
       <br><span style="color:#8a8378">✕</span> no radial / botão direito = desabilitar nó marcado
       <br>ícone aceso = alocado/alvo · ícone apagado = ainda não · moldura dourada = alocado
       <br>ascendência selecionada aparece no centro; longe demais, os nós viram pontos
-      <br>área tênue = seção de mastery (sem anel; nome no centro ao aproximar)
+      <br>área tênue = seção de mastery, só com o toggle “Áreas” ligado (desligado por padrão; nome da zona aparece ao aproximar, nunca sobre um nó)
     </div>
     <div class="zoom-tools">
       <button id="zoomIn" aria-label="Aproximar">+</button>
@@ -982,9 +1005,10 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     nó num reino nunca apaga marcações do outro e marcações de ascendências não selecionadas
     ficam guardadas, escondidas. Trocar de classe volta a ascendência para nenhuma (build/estado
     podem selecionar uma explicitamente). As zonas de mastery não mudaram: o construtor de
-    seções e a grade espacial rodam só na árvore principal e a geometria aprovada (campo de
-    influência gaussiano, σ 120, limiar 0,60, pesos 1,0/2,0/3,0/1,5, 471
-    fragmentos) é a referência para a versão salva convergir.</p>
+    seções e a grade espacial rodam só na árvore principal e a geometria é a spec convergida
+    com a versão salva (campo de influência gaussiano, σ = 1,5× o raio da moldura de
+    referência, limiar 0,55, pesos 1,0/1,25/1,4, 557 fragmentos aqui contra 558 lá nas
+    coordenadas float), desligada por padrão atrás do toggle “Áreas de mastery”.</p>
     <p><strong>Nomes por classe (overrides) — análise do “bug dos nomes”.</strong> Os nomes da
     fonte estão corretos <em>e</em> os nomes base estão corretos: são camadas diferentes do mesmo
     export oficial. Os nós base são a versão de uma classe de cada início; o export traz ainda
@@ -1119,17 +1143,28 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     centro é arte de fundo no jogo). A filiação é <strong>inferência nossa
     documentada</strong> (abaixo) e a área é <strong>construção nossa</strong>: um
     campo de influência gaussiano sobre os membros da seção,
-    F(p) = Σ wᵢ·exp(−dᵢ²/(2σ²)), σ = 120 unidades, pesos pequeno 1,0 / notável 2,0 /
-    keystone 3,0 / centro da mastery 1,5 (notável irradia mais), área = { F ≥ 0,60 }.
+    F(p) = Σ wᵢ·exp(−dᵢ²/(2σᵢ²)), σᵢ = 1,5× o raio da moldura de referência do membro
+    (tabela da versão salva: moldura pequena 118 → σ 88,5; notável 196 → 147; centro da
+    mastery 124 → 93; as molduras desenhadas aqui são 0,72× essa tabela, o σ não), pesos
+    pequeno 1,0 / notável 1,25 / centro da mastery 1,4, área = { F ≥ 0,55 } — spec
+    <strong>convergida</strong>: a versão salva calibrou melhor e este arquivo usa os números
+    exatos dela; calibração fina acontece lá, não aqui sozinho.
     Áreas <strong>podem se sobrepor</strong> e um nó pode participar de duas: sem
     área negativa, sem fronteira equidistante (os dois foram tentados e liam como
     quebrados — banda pinçada, entalhe em zigue-zague). Cada seção preenche
     separadamente atrás do calor/conexões, então o alpha tênue <strong>soma</strong>
     onde as áreas se sobrepõem. Contornos pré-computados uma vez por marching
-    squares (grade de 26 unidades, traçado dirigido, simplificado e levemente
-    arredondado; boot da geometria ~1,8s nesta VM incluindo o parse dos dados),
-    culling por bbox da seção, fade ao afastar para a árvore inteira (some em
-    scale ≤ 0,02, cheia em 0,045). O <strong>nome da zona</strong> vai numa âncora
+    squares (grade de 26 unidades, encadeamento de segmentos por extremos sem direção —
+    o traçado dirigido cortava um lobo inteiro num pinch de sela, Movement Mastery —,
+    simplificado e levemente arredondado), culling por bbox da seção, fade ao afastar para
+    a árvore inteira (some em scale ≤ 0,02, cheia em 0,045).
+    <strong>Áreas desligadas por padrão</strong> (Joe, 18/12/2026, foto da região
+    Elemental/Minion: do jeito que estavam, ininteligíveis): o toggle visível “Áreas de
+    mastery” na barra superior liga; <code>ui.areasOn</code> só persiste escolha explícita
+    do toggle — estado salvo antes do toggle existir não tem <code>areasOn</code> e abre com
+    as áreas desligadas na primeira carga desta versão, sem herdar o desenho sempre-ligado
+    antigo; ligou e reabriu, a escolha é respeitada. Os nomes das zonas continuam aparecendo
+    com as áreas desligadas. O <strong>nome da zona</strong> vai numa âncora
     pré-computada de maior folga dentro da área (ordenada pela distância a todo
     disco de ícone) e <strong>some</strong> nos zooms em que nenhuma âncora está
     livre de colisão — nunca em cima de nó; label de notável também tenta
@@ -1137,18 +1172,17 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     label. Diâmetros de ícone/moldura são 0,72× a tabela anterior (moldura pequena
     85, notável 141 unidades) para caber no espaçamento dos nós (vizinho mais
     próximo mediano 186) em vez de engolir as zonas. Verificado nos dados embutidos
-    (<code>masteryAreaStats</code> no código): 435 seções → 471 fragmentos externos
-    (25 seções divididas, 9 buracos), área total reivindicada 210,9M unidades²,
-    seção mediana 448,9k, maior 1,513M; todo membro (2.825/2.825) e todo centro
-    dentro da própria área, disco do ícone inteiro incluído; 0 espículas, 0
-    auto-interseções, 8 vértices em zigue-zague em todos os anéis; sobreposição é
-    medida, não proibida: 5.147 de 78.418 pontos amostrados cobertos (passo 50,
-    6,6%) estão em duas ou mais áreas e 137 nós estrangeiros sentam dentro da área
-    de outra seção. Minion Mastery (Self Sacrificing) 131,8k → 391,9k e Movement
-    Mastery 128,7k → 375,7k contra a spec da tangente: o campo temático reivindica
-    a zona de influência, não a cápsula mínima. Mesma spec numérica da versão
-    salva.
-    Mastery grande ~836,9k → 542,3k. Os membros vêm primeiro dos grupos oficiais
+    (<code>masteryAreaStats</code> no código): 435 seções → 557 fragmentos externos
+    (71 seções divididas, 24 buracos), área total reivindicada 179,20M unidades²,
+    seção mediana 385,1k, maior 1,343M; todo disco de moldura de membro dentro da própria
+    área (3.260/3.260 contando os centros), centros 435/435, 0 ângulos &lt; 30° em todos os
+    anéis; sobreposição é medida, não proibida: 3.582 de 67.512 pontos amostrados cobertos
+    (passo 50, 5,3%) estão em duas ou mais áreas e 70 nós estrangeiros sentam dentro da área
+    de outra seção. Minion Mastery 254,7k, Movement Mastery 251,3k.
+    <strong>Paridade com a versão salva</strong> (mesma spec, coordenadas float): lá mede
+    179,37M / 558 fragmentos / 3.260/3.260 / 435/435 / 0 ângulos &lt; 30°; o resíduo aqui
+    (179,20M, 557; 0,10% e 1 fragmento) são as coordenadas inteiras embutidas neste arquivo.
+    Os membros vêm primeiro dos grupos oficiais
     (<code>TREE_NODE_GROUPS</code>: grupo da mastery + grupos dos notáveis dela,
     sem Attribute/jewel/keystone/início, teto de 950 unidades do centro) — mas os
     grupos do export são grupos geométricos de órbita, não seções: 164 das 435
@@ -1222,7 +1256,7 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
       "allocated": false, "distancePoints": 3 },
     "targetsWithDistance": [{ "name": "Mighty Tower", "id": 10500,
       "distancePoints": 9, "pathNotables": ["Brutal", "…"] }] },
-  "ui": { "mode": "alloc", "heatOn": true,
+  "ui": { "mode": "alloc", "heatOn": true, "areasOn": false,
           "view": { "cx": -2300, "cy": 1500, "scale": 0.105 } },
   "lastAction": "registro em palavras da última alteração",
   "builds": [ /* builds importadas, p/ o estado continuar portátil */ ]
@@ -1722,6 +1756,7 @@ var state = {
   selected: -1,                 // nodeIndex or -1
   mode: "alloc",                // alloc | target | look
   heatOn: true,
+  areasOn: false,               // mastery influence areas: OFF by default (Joe, 2026-12-18)
   customBuilds: []              // imported builds (also exported with state)
 };
 var view = { cx: -2300, cy: 1500, scale: 0.105 }; // world centre + px per unit
@@ -2144,25 +2179,36 @@ for (i = 0; i < TREE_EDGES.length; i++) {
    area (see buildMasteryAreas) and hidden when no anchor is
    collision-free at the current zoom — never on top of a node.
 /* Thematic influence-field spec (2026-12-18 pass 3, Joe's mock 3;
-   identical numbers in the saved version). There is no formal section
-   geometry in the GGG export (formal fields are group/orbit/centre/
+   CONVERGED with the saved version, which calibrated better — this
+   file uses its exact numbers). There is no formal section geometry
+   in the GGG export (formal fields are group/orbit/centre/
    connections; 164 masteries sit alone in their group, and the export
    carries no mastery-effect pattern/animation geometry — the skills
    atlas has no mastery icon at all). Membership below is OUR inference
    and the area is OUR construction: a Gaussian influence field over
    the section's members,
-     F(p) = sum_i w_i * exp(-d_i^2 / (2 sigma^2)),
-   sigma = 120 world units, weights small 1.0 / notable 2.0 /
-   keystone 3.0 / mastery centre 1.5, area = { F >= 0.60 }.
+     F(p) = sum_i w_i * exp(-d_i^2 / (2 sigma_i^2)),
+   sigma_i = 1.5x the member's reference frame radius (saved
+   version's frame table: small frame 118 -> sigma 88.5, notable
+   196 -> 147, mastery centre 124 -> 93; the frames DRAWN here are
+   0.72x that table, sigma deliberately is not), weights small 1.0 /
+   notable 1.25 / mastery centre 1.4, area = { F >= 0.55 }.
    Areas MAY overlap and a node may belong to two areas: no negative
    area, no equidistant frontier. Fill alpha stacks where areas
-   overlap. Contour precomputed once by marching squares (24-unit
-   grid, directed tracing), simplified and lightly rounded; a frame
-   only traces stored rings. Calibrated on the whole tree: every
-   member's whole icon disc inside its area, fragments/area/overlap
-   measured in masteryAreaStats + handoff docs. */
-var MASTERY_SIGMA = 120, MASTERY_THRESHOLD = 0.60;
-var MASTERY_W = { small: 1.0, notable: 2.0, keystone: 3.0, centre: 1.5 };
+   overlap. Contour precomputed once by marching squares (26-unit
+   grid, undirected endpoint chaining — directed tracing lost a lobe
+   at a saddle pinch, Movement Mastery), simplified and lightly
+   rounded; a frame only traces stored rings. Calibrated on the
+   whole tree: every member's whole frame disc inside its area
+   (3,260/3,260), centres 435/435, 0 angles < 30deg, total area
+   179.20M, 557 fragments — saved version measures 179.37M / 558 on
+   float coordinates; the residual (0.10%, 1 fragment) is the integer
+   coordinates embedded here. Areas are OFF by default (Joe,
+   2026-12-18: unintelligible as shipped); the Áreas toggle turns
+   them on and that explicit choice is what autosave persists. */
+var MASTERY_THRESHOLD = 0.55;
+var MASTERY_W = { small: 1.0, notable: 1.25, centre: 1.4 };
+var MASTERY_SIGMA = { 0: 88.5, 1: 147, 4: 93 }; /* 1.5x frame radius */
 function buildMasterySections() {
   /* Main tree only: ascendancy nodes (appended after MAIN_NODE_COUNT)
      must never enter a section, a foreign-node lookup or the spatial
@@ -2357,7 +2403,7 @@ function pointInRing(px, py, ring) { /* flat ring, ray cast */
   return inside;
 }
 var masteryAreaStats = { sections: 0, fragments: 0, splitSections: 0,
-                         medianRadius: 0, holesDropped: 0, holesKept: 0,
+                         threshold: 0, holesDropped: 0, holesKept: 0,
                          totalArea: 0, maxFragmentArea: 0 };
 function buildMasteryAreas() {
   var secs = masterySections, si;
@@ -2366,18 +2412,16 @@ function buildMasteryAreas() {
                 6: [[0, 2]], 7: [[3, 2]], 8: [[2, 3]], 9: [[0, 2]],
                 11: [[1, 2]], 12: [[1, 3]], 13: [[0, 1]], 14: [[3, 0]] };
   var FRAME_R = { 0: 42.5, 1: 70.5, 2: 101.5, 3: 64, 4: 0, 5: 86.5, 6: 75.5 };
-  var inv2s2 = 1 / (2 * MASTERY_SIGMA * MASTERY_SIGMA);
-  var cutoff2 = 9 * MASTERY_SIGMA * MASTERY_SIGMA;
   for (si = 0; si < secs.length; si++) {
     var sec = secs[si], mem = sec.memberIdx;
-    var mx = [], my = [], mw = [];
+    var mx = [], my = [], mw = [], msig = [];
     var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     mem.forEach(function (id) {
       mx.push(nodeX[id]); my.push(nodeY[id]);
       mw.push(id === sec.centre ? MASTERY_W.centre
               : nodeKind[id] === 1 ? MASTERY_W.notable
-              : nodeKind[id] === 2 ? MASTERY_W.keystone
               : MASTERY_W.small);
+      msig.push(MASTERY_SIGMA[nodeKind[id]]);
       if (nodeX[id] < minX) minX = nodeX[id];
       if (nodeX[id] > maxX) maxX = nodeX[id];
       if (nodeY[id] < minY) minY = nodeY[id];
@@ -2389,8 +2433,10 @@ function buildMasteryAreas() {
     var g = new Float32Array(nx * ny);
     for (var gi = 0; gi < g.length; gi++) g[gi] = MASTERY_THRESHOLD;
     /* splat each member's Gaussian over its 3-sigma neighbourhood */
-    var reach = 3 * MASTERY_SIGMA;
     for (var q = 0; q < mx.length; q++) {
+      var reach = 3 * msig[q];
+      var inv2s2 = 1 / (2 * msig[q] * msig[q]);
+      var cutoff2 = 9 * msig[q] * msig[q];
       var gx0 = Math.max(0, Math.floor((mx[q] - reach - x0) / STEP));
       var gx1 = Math.min(nx - 1, Math.ceil((mx[q] + reach - x0) / STEP));
       var gy0 = Math.max(0, Math.floor((my[q] - reach - y0) / STEP));
@@ -2446,42 +2492,37 @@ function buildMasteryAreas() {
         }
       }
     }
+    /* Chain segments into rings by shared endpoints, undirected:
+       segment orientation from the centroid heuristic is inconsistent
+       at saddle pinches, and directed tracing there severed a whole
+       lobe (Movement Mastery's Cooldown node ended outside its own
+       area). Endpoint chaining is exact: interior edge points have
+       degree 2, pinch points degree 4 and either pairing keeps the
+       lobe. */
     function segKey(p) {
       return Math.round(p[0] * 1000) + "," + Math.round(p[1] * 1000);
     }
-    var outSeg = {};
-    segs2.forEach(function (s, idx2) {
-      var k = segKey(s[0]);
-      (outSeg[k] || (outSeg[k] = [])).push(idx2);
+    var incident = {};
+    segs2.forEach(function (sg, idx2) {
+      [0, 1].forEach(function (e2) {
+        var k = segKey(sg[e2]);
+        (incident[k] || (incident[k] = [])).push(idx2);
+      });
     });
     var usedSeg = new Uint8Array(segs2.length), rings = [];
     for (var s0 = 0; s0 < segs2.length; s0++) {
       if (usedSeg[s0]) continue;
-      var ring = [], cur = s0;
-      while (!usedSeg[cur]) {
-        usedSeg[cur] = 1;
-        ring.push(segs2[cur][0]);
-        var cands = outSeg[segKey(segs2[cur][1])] || [], best = -1;
-        if (cands.length <= 1) {
-          if (cands.length && !usedSeg[cands[0]]) best = cands[0];
-        } else {
-          var sa2 = segs2[cur][0], sb2 = segs2[cur][1];
-          var revAng = Math.atan2(sb2[1] - sa2[1], sb2[0] - sa2[0]) +
-                       Math.PI;
-          var bestDiff = Infinity;
-          for (var ci2 = 0; ci2 < cands.length; ci2++) {
-            if (usedSeg[cands[ci2]]) continue;
-            var cs = segs2[cands[ci2]];
-            var outAng = Math.atan2(cs[1][1] - cs[0][1],
-                                    cs[1][0] - cs[0][0]);
-            var diff = (revAng - outAng) % (Math.PI * 2);
-            if (diff < 0) diff += Math.PI * 2;
-            if (diff < 1e-9) diff = Math.PI * 2;
-            if (diff < bestDiff) { bestDiff = diff; best = cands[ci2]; }
-          }
-        }
-        if (best < 0) break;
-        cur = best;
+      usedSeg[s0] = 1;
+      var ring = [segs2[s0][0]], curPt = segs2[s0][1];
+      while (segKey(curPt) !== segKey(ring[0])) {
+        ring.push(curPt);
+        var cands = incident[segKey(curPt)] || [], nxt = -1;
+        for (var ci2 = 0; ci2 < cands.length; ci2++)
+          if (!usedSeg[cands[ci2]]) { nxt = cands[ci2]; break; }
+        if (nxt < 0) break;
+        usedSeg[nxt] = 1;
+        curPt = segKey(segs2[nxt][0]) === segKey(curPt)
+          ? segs2[nxt][1] : segs2[nxt][0];
       }
       if (ring.length >= 3)
         rings.push(roundRing(simplifyRing(ring, 1.6)));
@@ -2561,7 +2602,7 @@ function buildMasteryAreas() {
     sec.labelAnchors = anchors;
   }
   masteryAreaStats.sections = secs.length;
-  masteryAreaStats.medianRadius = MASTERY_SIGMA;
+  masteryAreaStats.threshold = MASTERY_THRESHOLD;
 }
 buildMasteryAreas();
 var masterySectionByCentre = {};
@@ -3031,6 +3072,7 @@ function resizeNow() {
   }
   canvas.dataset.w = r.width; canvas.dataset.h = r.height; canvas.dataset.dpr = dpr;
   if (typeof syncHeatLabel === "function") syncHeatLabel();
+  if (typeof syncAreasLabel === "function") syncAreasLabel();
   if (typeof syncSheetInert === "function") syncSheetInert();
   draw();
 }
@@ -3350,7 +3392,8 @@ function sceneKey(w, h, dpr) {
   return [w, h, dpr, view.cx, view.cy, view.scale, allocKey(),
     Object.keys(state.targets).join(","), choices, state.className,
     state.ascendancyId || "", nodeAtlasReady ? 1 : 0,
-    state.heatOn ? 1 : 0, heatKey, state.selected].join("|");
+    state.heatOn ? 1 : 0, state.areasOn ? 1 : 0, heatKey,
+    state.selected].join("|");
 }
 var buildTargetCacheObj = null, buildTargetCacheClass = null,
   buildTargetCacheNames = {}, buildTargetCacheOrder = {};
@@ -3423,7 +3466,8 @@ function renderScene(c, w, h, dpr) {
     c.stroke();
   }
   /* áreas temáticas de mastery (campo de influência, mock 3 do Joe,
-     2026-12-18): contornos pré-computados em buildMasteryAreas; aqui
+     2026-12-18; DESLIGADAS por padrão, toggle Áreas liga): contornos
+     pré-computados em buildMasteryAreas; aqui
      cada seção é preenchida separadamente atrás de conexões/calor,
      então o alpha tênue SOMA onde áreas se sobrepõem — sobreposição é
      permitida, sem área negativa nem fronteira equidistante. Culling
@@ -3431,7 +3475,7 @@ function renderScene(c, w, h, dpr) {
      scale <= 0.02, cheio em 0.045). O nome da zona é posicionado no
      passo de labels, no ponto de maior folga livre de ícones. */
   var sectionFade = Math.max(0, Math.min(1, (scale - 0.02) / 0.025));
-  if (sectionFade > 0) {
+  if (state.areasOn && sectionFade > 0) {
     c.fillStyle = "rgba(200,162,74," + (0.04 * sectionFade).toFixed(4) + ")";
     c.strokeStyle = "rgba(200,162,74," + (0.17 * sectionFade).toFixed(4) + ")";
     c.lineWidth = 1;
@@ -4579,6 +4623,7 @@ function syncControlsFromState() {
   });
   setMode(state.mode);
   syncHeatLabel();
+  syncAreasLabel();
 }
 $("modeAlloc").addEventListener("click", function () { setMode("alloc"); });
 $("modeTarget").addEventListener("click", function () { setMode("target"); });
@@ -4587,6 +4632,11 @@ $("heatToggle").addEventListener("click", function () {
   state.heatOn = !state.heatOn;
   syncHeatLabel();
   refresh();
+});
+$("areasToggle").addEventListener("click", function () {
+  state.areasOn = !state.areasOn;
+  syncAreasLabel();
+  refresh(); /* autosave persists this explicit choice */
 });
 $("btnAlloc").addEventListener("click", function () {
   if (state.selected >= 0) {
@@ -4678,6 +4728,14 @@ $("search").addEventListener("input", function (e) {
 function isMobile() {
   return !!(window.matchMedia &&
     window.matchMedia("(max-width:900px)").matches);
+}
+function syncAreasLabel() {
+  var btn = $("areasToggle");
+  if (!btn) return;
+  btn.setAttribute("aria-pressed", state.areasOn);
+  btn.textContent = isMobile()
+    ? (state.areasOn ? "Áreas" : "Áreas off")
+    : (state.areasOn ? "Áreas de mastery" : "Áreas de mastery (off)");
 }
 function syncHeatLabel() {
   var btn = $("heatToggle");
@@ -4833,7 +4891,7 @@ function exportState() {
     },
     /* UI preferences + map view, so reopening (autosave) or importing this
        state lands exactly where the player left off. */
-    ui: { mode: state.mode, heatOn: state.heatOn,
+    ui: { mode: state.mode, heatOn: state.heatOn, areasOn: state.areasOn,
           view: { cx: view.cx, cy: view.cy, scale: view.scale } },
     lastAction: state.lastAction,
     builds: state.customBuilds
@@ -5016,10 +5074,17 @@ function applyStateData(data, opts) {
       setAscendancy(selCluster.id); /* show the selected node at the hub */
   }
   var viewRestored = false;
+  state.areasOn = false; /* unless data.ui.areasOn explicitly says on */
   if (data.ui && typeof data.ui === "object") {
     if (["alloc", "target", "look"].indexOf(data.ui.mode) >= 0)
       state.mode = data.ui.mode;
     if (typeof data.ui.heatOn === "boolean") state.heatOn = data.ui.heatOn;
+    /* Areas default OFF (2026-12-18): a state saved before the toggle
+       existed carries no areasOn and must open with areas off, never
+       inherit the old always-on rendering. Only an explicit boolean
+       (the user's own toggle, saved/exported since) turns them on. */
+    state.areasOn = typeof data.ui.areasOn === "boolean"
+      ? data.ui.areasOn : false;
     var v = data.ui.view;
     if (v && typeof v === "object" && isFinite(+v.cx) && isFinite(+v.cy) &&
         isFinite(+v.scale) && +v.scale > 0) {
@@ -5112,6 +5177,7 @@ function eraseSavedState() {
   state.intentions = {}; state.allocated = {}; state.attributeChoices = {};
   state.targets = {}; state.pendingAlloc = -1; state.undoStack = [];
   state.selected = -1; state.mode = "alloc"; state.heatOn = true;
+  state.areasOn = false;
   state.customBuilds = [];
   state.lastAction = "Estado salvo apagado e ferramenta resetada ao padrão " +
     "(Warrior + Shield Wall, sem marcações).";
