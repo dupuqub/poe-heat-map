@@ -72,16 +72,19 @@ TREE DATA
   are drawn to them (in game mastery is cluster background art; straight
   spokes to it read as fake paths — e.g. Singular Purpose/Shockwaves).
   The faint mastery rings were removed 2026-12-18 (435 rings read as
-  noise) and the bare centre then read as a transparent allocatable ball
-  (Joe, 2026-12-18: "aparece como área alocável"), so the centre is now
-  only a small faint open glyph (○, no frame, no icon, no solid disc —
-  the export's skills atlas has no mastery group icons), far smaller
-  than a node frame, plus its small name fading in with zoom over the
-  section area. It is NOT clickable at all (Joe's correction): excluded
-  from pickNode's hit-test, so a tap on it passes through as background
-  (nearest real node within tolerance, else deselect) with no panel, no
-  hover and no pointer cursor; search never offers it as a node either,
-  and the legend says so.
+  noise), the bare centre then read as a transparent allocatable ball
+  (Joe, 2026-12-18: "aparece como área alocável"), and the small faint
+  open glyph that replaced it went the same day ("pra que tem bola de
+  qlqr forma?"): NOTHING is drawn at the centre now — no glyph, frame,
+  icon or disc (the export's skills atlas has no mastery group icons);
+  only the zone name fades in with zoom over the section area, placed
+  in a free pocket, never on a node. The centre stays in the data and
+  graph (section key, membership inference, name) but is NOT an
+  emitter of the influence field either (below). It is NOT clickable
+  at all (Joe's correction): excluded from pickNode's hit-test, so a
+  tap there passes through as background (nearest real node within
+  tolerance, else deselect) with no panel, no hover and no pointer
+  cursor; search never offers it as a node either.
   MASTERY SECTION AREAS — THEMATIC INFLUENCE FIELD (pass 3,
   2026-12-18, Joe's mock 3, replacing the tangent/capsule geometry
   after his Minion/Self Sacrificing photo: "não existe uma geometria,
@@ -98,11 +101,18 @@ TREE DATA
     F(p) = sum_i w_i * exp(-d_i^2 / (2 sigma_i^2)),
   sigma_i = 1.5x the member's reference frame radius (the saved
   version's frame table: small frame 118 -> sigma 88.5, notable
-  196 -> 147, mastery centre 124 -> 93; frames drawn here are 0.72x
-  that table, sigma deliberately is not), weights small 1.0 /
-  notable 1.25 / mastery centre 1.4, area = { F >= 0.55 } — the
-  CONVERGED spec: the saved version calibrated better and this file
-  uses its exact numbers. Areas MAY overlap and a node may participate in
+  196 -> 147; frames drawn here are 0.72x that table, sigma
+  deliberately is not), weights small 1.0 / notable 1.25,
+  area = { F >= 0.55 }. The mastery CENTRE is not an emitter
+  (Joe, 2026-12-18, same call as removing its glyph: only real
+  members radiate; it used to weigh 1.4 with sigma 93). No
+  recalibration was needed to keep members embraced: a member's own
+  Gaussian already clears the threshold across its whole frame disc
+  (small: F >= 0.89 at the disc edge; notable: >= 1.11), so sigma,
+  weights and threshold are unchanged — measured below, every real
+  member disc is still inside its own area. This supersedes the
+  converged centre-emitter spec shared with the saved version; that
+  version needs the same centre removal to re-converge. Areas MAY overlap and a node may participate in
   two areas: no negative area, no equidistant frontier (both were
   tried and read as broken — pinched bands, zigzag notches). Each
   section fills separately behind heat/connections so the faint
@@ -130,20 +140,21 @@ TREE DATA
   85, notable 141 world units) so icons fit the node spacing
   (median nearest-neighbour 186) instead of swallowing the zones.
   VERIFIED on the embedded data (ring parity + sampled grid,
-  masteryAreaStats in code): 435 sections -> 557 outer fragments
-  (71 sections split, 24 holes), total claimed area 179.20M world
-  units^2, median section 385.1k, largest 1.343M; every member frame
-  disc inside its own area (3,260/3,260 counting centres), centres
-  435/435, 0 angles < 30deg across all rings; overlap is measured,
-  not forbidden: 3,582 of 67,512 sampled covered points (step 50,
-  5.3%) lie in two or more areas and 70 foreign nodes sit inside
-  some other section's area. Minion Mastery area 254.7k and Movement
-  Mastery 251.3k. PARITY with the saved version (same spec, float
-  coordinates): it measures 179.37M / 558 fragments / 3,260/3,260 /
-  435/435 / 0 angles < 30deg; the residual here (179.20M, 557;
-  0.10% and 1 fragment) is the integer coordinates embedded in this
-  file. Do not re-tune sigma/threshold/weights in this file alone —
-  calibration happens in the saved version and converges here.
+  masteryAreaStats in code), centre emitter removed: 435 sections
+  -> 610 outer fragments (104 sections split, 41 holes), total
+  claimed area 171.26M world units^2 (was 179.20M with the centre
+  emitting, -4.4%), median section 372.2k, largest 1.335M; every
+  real member frame disc inside its own area (2,825/2,825, disc
+  boundary sampled at 72 points), 0 angles < 30deg across all rings
+  (min 38.9deg); the centre point itself now lies inside its own
+  area only 363/435 times — expected, nothing is drawn or emitted
+  there, ring clusters can leave a hole in the middle. Overlap is
+  measured, not forbidden: 3,454 of 64,492 sampled covered points
+  (step 50, 5.4%) lie in two or more areas and 61 foreign nodes sit
+  inside some other section's area. Movement Mastery 198.0k (was
+  251.3k). Do not re-tune sigma/threshold/weights in this file
+  alone — calibration happens in the saved version and converges
+  here, centre removal included.
   Members come first from the official groups (the mastery's group
   plus its notables' groups; Attribute/jewel/keystone/class-start
   excluded, capped 950 units from the centre). But the export's groups
@@ -220,8 +231,9 @@ TREE DATA
   is at least 8 screen px — below that (whole-tree zoom) nodes are the
   old batched dots/rings, so the far view stays readable and cheap.
   At normal zoom (~0.085-0.105) icons/frames always show. Nodes with
-  no icon in the atlas (435 masteries, blighted socket Zarokh's Gift,
-  unnamed ascendancy smalls/starts) draw a dark disc inside the frame.
+  no icon in the atlas (blighted socket Zarokh's Gift, unnamed
+  ascendancy smalls/starts) draw a dark disc inside the frame;
+  mastery centres draw nothing at all (see TREE DATA).
   ASCENDANCY: the selector beside class lists the selected class's
   named ascendancies (27 selectable, 506 unique nodes; Marauder and
   Templar have none named in this export). The selected cluster moves
@@ -239,10 +251,10 @@ TREE DATA
   ascendancy to none (builds/state may select one explicitly).
   Mastery zones are untouched by all of this: the section builder and
   spatial grid run on the main tree only (MAIN_NODE_COUNT), and the
-  converged geometry (Gaussian influence field, sigma 1.5x reference
-  frame radius, threshold 0.55, weights 1.0/1.25/1.4, 557 fragments
-  here vs 558 in the saved version on float coordinates), OFF by
-  default behind the Áreas toggle.
+  geometry (Gaussian influence field over real members only — the
+  centre neither draws nor emits — sigma 1.5x reference frame
+  radius, threshold 0.55, weights 1.0/1.25, 610 fragments, total
+  area 171.26M), OFF by default behind the Áreas toggle.
   To refresh after a patch: re-download data.json AND the three atlas
   WebPs + frame maps from that repo (same commit), rebuild
   TREE_NODES as [id, x, y, kind, name, statsString] rows (kind: 0 small,
@@ -852,7 +864,6 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
       <br><span style="color:#8a8378">✕</span> no radial / botão direito = desabilitar nó marcado
       <br>ícone aceso = alocado/alvo · ícone apagado = ainda não · moldura dourada = alocado
       <br>ascendência selecionada aparece no centro; longe demais, os nós viram pontos
-      <br><span style="color:rgba(196,168,120,.75)">○</span> tênue sem moldura = centro de mastery (não alocável)
       <br>área tênue = seção de mastery, só com o toggle “Áreas” ligado (desligado por padrão; nome da zona aparece ao aproximar, nunca sobre um nó)
     </div>
     <div class="zoom-tools">
@@ -981,10 +992,12 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     4.916 da árvore principal (<code>ASCENDANCY_NODES</code>/<code>ASCENDANCY_CLUSTERS</code>/
     <code>ASCENDANCY_EDGES</code>; 5.592 nós no total, índices antigos intactos) e os
     ícones/molduras dos nós estão em <code>NODE_ICON_ATLAS</code> (ver abaixo).
-    Mastery só com um glifo ○ pequeno e tênue, sem moldura, ícone nem disco sólido (área
-    tênue da seção + nome ao aproximar; o atlas do export não traz ícone de mastery): não é
-    alocável nem caminho e nem clicável é: fora do hit-test, o toque atravessa como
-    fundo, sem painel, hover ou cursor de nó, e a busca não o oferece como nó;
+    No centro de mastery não se desenha nada — sem glifo, moldura, ícone nem disco
+    (só a área tênue da seção + nome ao aproximar, em bolsão livre; o atlas do export
+    não traz ícone de mastery), e ele nem emite no campo de influência: só membros
+    reais irradiam. Não é alocável nem caminho e nem clicável é: fora do hit-test, o
+    toque atravessa como fundo, sem painel, hover ou cursor de nó, e a busca não o
+    oferece como nó;
     identidade do nó = id base.</p>
     <p><strong>Ícones, molduras e ascendência (18/12/2026).</strong> Todo nó desenha o ícone e a
     moldura reais da GGG nos tamanhos da versão salva (pequeno moldura 118/ícone 76, notable
@@ -1000,8 +1013,8 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     frame é um <code>drawImage</code> por ícone + um por moldura, com culling de viewport e só
     quando a moldura tem pelo menos 8px na tela — de longe (árvore inteira) os nós voltam a ser
     pontos/anéis em lote, legível e barato; no zoom normal os ícones sempre aparecem. Nó sem
-    ícone no atlas (435 masteries, o socket blighted Zarokh's Gift, pequenos/inícios de
-    ascendências sem nome) ganha um disco escuro dentro da moldura.
+    ícone no atlas (o socket blighted Zarokh's Gift, pequenos/inícios de ascendências
+    sem nome) ganha um disco escuro dentro da moldura; centro de mastery não desenha nada.
     <strong>Ascendência:</strong> o seletor ao lado da classe lista as ascendências nomeadas da
     classe (27 selecionáveis, 506 nós únicos; Marauder e Templar não têm nenhuma nomeada neste
     export). A selecionada aparece no centro da árvore (centro do bbox → centro, escala
@@ -1014,11 +1027,12 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     grafo, distância dentro do cluster é ponto de ascendência a partir do início dela, remover
     nó num reino nunca apaga marcações do outro e marcações de ascendências não selecionadas
     ficam guardadas, escondidas. Trocar de classe volta a ascendência para nenhuma (build/estado
-    podem selecionar uma explicitamente). As zonas de mastery não mudaram: o construtor de
-    seções e a grade espacial rodam só na árvore principal e a geometria é a spec convergida
-    com a versão salva (campo de influência gaussiano, σ = 1,5× o raio da moldura de
-    referência, limiar 0,55, pesos 1,0/1,25/1,4, 557 fragmentos aqui contra 558 lá nas
-    coordenadas float), desligada por padrão atrás do toggle “Áreas de mastery”.</p>
+    podem selecionar uma explicitamente). As zonas de mastery não mudaram com isso: o
+    construtor de seções e a grade espacial rodam só na árvore principal e a geometria é
+    o campo de influência gaussiano só de membros reais — centro não desenha nem emite
+    (σ = 1,5× o raio da moldura de referência, limiar 0,55, pesos 1,0/1,25, 610
+    fragmentos, área total 171,26M), desligada por padrão atrás do toggle “Áreas de
+    mastery”.</p>
     <p><strong>Nomes por classe (overrides) — análise do “bug dos nomes”.</strong> Os nomes da
     fonte estão corretos <em>e</em> os nomes base estão corretos: são camadas diferentes do mesmo
     export oficial. Os nós base são a versão de uma classe de cada início; o export traz ainda
@@ -1140,10 +1154,12 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     <code>TREE_EDGE_ARCS</code> (~35 KB); calor, alocação e caminho destacado
     traçam exatamente a mesma geometria, e o culling usa o bbox do arco.
     <strong>Mastery:</strong> os 435 anéis tênues de centro de cluster saíram
-    (liam como ruído) e o centro pelado lia como bolinha alocável, então ele é só um
-    glifo ○ pequeno e tênue, sem moldura nem disco sólido, com o nome pequeno em fade
-    por zoom; não é clicável (fora do hit-test: toque atravessa como fundo, sem
-    painel/hover/cursor, e a busca não o seleciona como nó), como diz a legenda.
+    (liam como ruído), o centro pelado lia como bolinha alocável e o glifo ○ que o
+    substituiu saiu no mesmo dia ("pra que tem bola de qlqr forma?"): no centro não se
+    desenha nada, só o nome pequeno da zona em fade por zoom, em bolsão livre; não é
+    clicável (fora do hit-test: toque atravessa como fundo, sem painel/hover/cursor, e
+    a busca não o seleciona como nó). E o centro também não emite no campo abaixo —
+    só membros reais irradiam.
     No lugar, cada uma das 435 seções é uma <strong>área temática de
     influência</strong> (passada 3 de 18/12/2026, mock 3 do Joe, substituindo a
     geometria de tangente/cápsula depois da foto do Minion/Self Sacrificing: "não
@@ -1157,11 +1173,15 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     documentada</strong> (abaixo) e a área é <strong>construção nossa</strong>: um
     campo de influência gaussiano sobre os membros da seção,
     F(p) = Σ wᵢ·exp(−dᵢ²/(2σᵢ²)), σᵢ = 1,5× o raio da moldura de referência do membro
-    (tabela da versão salva: moldura pequena 118 → σ 88,5; notável 196 → 147; centro da
-    mastery 124 → 93; as molduras desenhadas aqui são 0,72× essa tabela, o σ não), pesos
-    pequeno 1,0 / notável 1,25 / centro da mastery 1,4, área = { F ≥ 0,55 } — spec
-    <strong>convergida</strong>: a versão salva calibrou melhor e este arquivo usa os números
-    exatos dela; calibração fina acontece lá, não aqui sozinho.
+    (tabela da versão salva: moldura pequena 118 → σ 88,5; notável 196 → 147; as
+    molduras desenhadas aqui são 0,72× essa tabela, o σ não), pesos pequeno 1,0 /
+    notável 1,25, área = { F ≥ 0,55 }. O <strong>centro não é emissor</strong> (Joe,
+    18/12/2026; antes pesava 1,4 com σ 93): só membros reais irradiam. Nenhuma
+    recalibração foi precisa para o membro seguir abraçado — o gaussiano do próprio
+    membro já passa do limiar no disco inteiro da moldura (pequeno: F ≥ 0,89 na borda;
+    notável: ≥ 1,11) — então σ, pesos e limiar ficam como estavam. Isso substitui a
+    spec convergida com centro emissor; a versão salva precisa da mesma remoção para
+    reconvergir, e calibração fina continua acontecendo lá, não aqui sozinho.
     Áreas <strong>podem se sobrepor</strong> e um nó pode participar de duas: sem
     área negativa, sem fronteira equidistante (os dois foram tentados e liam como
     quebrados — banda pinçada, entalhe em zigue-zague). Cada seção preenche
@@ -1185,16 +1205,16 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     label. Diâmetros de ícone/moldura são 0,72× a tabela anterior (moldura pequena
     85, notável 141 unidades) para caber no espaçamento dos nós (vizinho mais
     próximo mediano 186) em vez de engolir as zonas. Verificado nos dados embutidos
-    (<code>masteryAreaStats</code> no código): 435 seções → 557 fragmentos externos
-    (71 seções divididas, 24 buracos), área total reivindicada 179,20M unidades²,
-    seção mediana 385,1k, maior 1,343M; todo disco de moldura de membro dentro da própria
-    área (3.260/3.260 contando os centros), centros 435/435, 0 ângulos &lt; 30° em todos os
-    anéis; sobreposição é medida, não proibida: 3.582 de 67.512 pontos amostrados cobertos
-    (passo 50, 5,3%) estão em duas ou mais áreas e 70 nós estrangeiros sentam dentro da área
-    de outra seção. Minion Mastery 254,7k, Movement Mastery 251,3k.
-    <strong>Paridade com a versão salva</strong> (mesma spec, coordenadas float): lá mede
-    179,37M / 558 fragmentos / 3.260/3.260 / 435/435 / 0 ângulos &lt; 30°; o resíduo aqui
-    (179,20M, 557; 0,10% e 1 fragmento) são as coordenadas inteiras embutidas neste arquivo.
+    (<code>masteryAreaStats</code> no código), já sem o centro emissor: 435 seções →
+    610 fragmentos externos (104 seções divididas, 41 buracos), área total reivindicada
+    171,26M unidades² (era 179,20M com o centro emitindo, −4,4%), seção mediana 372,2k,
+    maior 1,335M; todo disco de moldura de membro real dentro da própria área
+    (2.825/2.825, borda do disco amostrada em 72 pontos), 0 ângulos &lt; 30° em todos os
+    anéis (mínimo 38,9°); o ponto do centro só cai dentro da própria área 363/435 vezes —
+    esperado, nada se desenha nem emite ali, e cluster em anel pode deixar buraco no
+    meio. Sobreposição é medida, não proibida: 3.454 de 64.492 pontos amostrados cobertos
+    (passo 50, 5,4%) estão em duas ou mais áreas e 61 nós estrangeiros sentam dentro da
+    área de outra seção. Movement Mastery 198,0k (era 251,3k).
     Os membros vêm primeiro dos grupos oficiais
     (<code>TREE_NODE_GROUPS</code>: grupo da mastery + grupos dos notáveis dela,
     sem Attribute/jewel/keystone/início, teto de 950 unidades do centro) — mas os
@@ -2187,13 +2207,13 @@ for (i = 0; i < TREE_EDGES.length; i++) {
 }
 /* ── Mastery section areas: thematic influence field ─────────────────────
    Subtle area around each mastery section's skills, drawn behind
-   heat/connections; the centre itself has no ring or icon. The zone
+   heat/connections; nothing is drawn at the centre itself. The zone
    name is placed at a precomputed max-clearance anchor inside the
    area (see buildMasteryAreas) and hidden when no anchor is
    collision-free at the current zoom — never on top of a node.
 /* Thematic influence-field spec (2026-12-18 pass 3, Joe's mock 3;
-   CONVERGED with the saved version, which calibrated better — this
-   file uses its exact numbers). There is no formal section geometry
+   centre-emitter removal same day — see below). There is no formal
+   section geometry
    in the GGG export (formal fields are group/orbit/centre/
    connections; 164 masteries sit alone in their group, and the export
    carries no mastery-effect pattern/animation geometry — the skills
@@ -2203,25 +2223,32 @@ for (i = 0; i < TREE_EDGES.length; i++) {
      F(p) = sum_i w_i * exp(-d_i^2 / (2 sigma_i^2)),
    sigma_i = 1.5x the member's reference frame radius (saved
    version's frame table: small frame 118 -> sigma 88.5, notable
-   196 -> 147, mastery centre 124 -> 93; the frames DRAWN here are
-   0.72x that table, sigma deliberately is not), weights small 1.0 /
-   notable 1.25 / mastery centre 1.4, area = { F >= 0.55 }.
+   196 -> 147; the frames DRAWN here are 0.72x that table, sigma
+   deliberately is not), weights small 1.0 / notable 1.25,
+   area = { F >= 0.55 }. The mastery centre is NOT an emitter
+   (Joe, 2026-12-18: only real members radiate; it used to weigh
+   1.4, sigma 93) and nothing is drawn there. No recalibration
+   needed for members to stay embraced — a member's own Gaussian
+   clears 0.55 across its whole frame disc (small F>=0.89 at the
+   edge, notable >=1.11) — so threshold/sigma/weights are as
+   converged before; the saved version needs the same removal.
    Areas MAY overlap and a node may belong to two areas: no negative
    area, no equidistant frontier. Fill alpha stacks where areas
    overlap. Contour precomputed once by marching squares (26-unit
    grid, undirected endpoint chaining — directed tracing lost a lobe
    at a saddle pinch, Movement Mastery), simplified and lightly
-   rounded; a frame only traces stored rings. Calibrated on the
-   whole tree: every member's whole frame disc inside its area
-   (3,260/3,260), centres 435/435, 0 angles < 30deg, total area
-   179.20M, 557 fragments — saved version measures 179.37M / 558 on
-   float coordinates; the residual (0.10%, 1 fragment) is the integer
-   coordinates embedded here. Areas are OFF by default (Joe,
+   rounded; a frame only traces stored rings. Measured on the
+   whole tree with the centre emitter removed: every real member's
+   whole frame disc inside its area (2,825/2,825), centre point
+   inside only 363/435 (expected — nothing drawn/emitted there),
+   0 angles < 30deg, total area 171.26M (was 179.20M, -4.4%),
+   610 fragments, 104 split sections, 41 holes. Areas are OFF by
+   default (Joe,
    2026-12-18: unintelligible as shipped); the Áreas toggle turns
    them on and that explicit choice is what autosave persists. */
 var MASTERY_THRESHOLD = 0.55;
-var MASTERY_W = { small: 1.0, notable: 1.25, centre: 1.4 };
-var MASTERY_SIGMA = { 0: 88.5, 1: 147, 4: 93 }; /* 1.5x frame radius */
+var MASTERY_W = { small: 1.0, notable: 1.25 }; /* centre: not an emitter */
+var MASTERY_SIGMA = { 0: 88.5, 1: 147 }; /* 1.5x frame radius, real members only */
 function buildMasterySections() {
   /* Main tree only: ascendancy nodes (appended after MAIN_NODE_COUNT)
      must never enter a section, a foreign-node lookup or the spatial
@@ -2278,8 +2305,9 @@ function buildMasterySections() {
         frontier = nextFrontier;
       }
     }
-    sections.push({ centre: mi, memberIdx: [mi].concat(members),
-                    fragments: [] });
+    /* memberIdx = real members only: the centre keys the section
+       (name, membership inference) but neither draws nor emits. */
+    sections.push({ centre: mi, memberIdx: members, fragments: [] });
   }
   return sections;
 }
@@ -2431,9 +2459,7 @@ function buildMasteryAreas() {
     var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     mem.forEach(function (id) {
       mx.push(nodeX[id]); my.push(nodeY[id]);
-      mw.push(id === sec.centre ? MASTERY_W.centre
-              : nodeKind[id] === 1 ? MASTERY_W.notable
-              : MASTERY_W.small);
+      mw.push(nodeKind[id] === 1 ? MASTERY_W.notable : MASTERY_W.small);
       msig.push(MASTERY_SIGMA[nodeKind[id]]);
       if (nodeX[id] < minX) minX = nodeX[id];
       if (nodeX[id] > maxX) maxX = nodeX[id];
@@ -3111,12 +3137,6 @@ var KIND_RING = { 0: "rgba(143,123,95,.48)", 1: "rgba(172,133,76,.58)",
 function nodeFrameRadius(idx, scale) {
   return NODE_FRAME_D[nodeKind[idx]] * scale / 2;
 }
-/* Mastery centre glyph: a small faint open circle, deliberately far
-   smaller than any node frame and with no solid disc, so it never reads
-   as an allocatable node (Joe, 2026-12-18). Screen-px radius, capped. */
-function masteryGlyphRadius(scale) {
-  return Math.max(2, Math.min(6, NODE_FRAME_D[4] * scale * 0.16));
-}
 /* Frame art per node/state, the saved version's frameName mapping.
    stateCode: 0 unallocated · 1 can allocate (neighbour of allocated) ·
    2 allocated. Class starts and mastery centres have no frame art. */
@@ -3379,7 +3399,7 @@ var bufBaseNormal = [], bufBaseAlloc = [],
   bufHeatGlow = makeBufs(HEAT_BUCKETS), bufHeatCore = makeBufs(HEAT_BUCKETS),
   bufInteriorDark = [], bufNodeArt = [],
   bufRings = makeBufs(25 * 3), bufDots = makeBufs(25),
-  bufAttrDots = makeBufs(3), bufAttrAll = [], bufMasteryGlyphs = [],
+  bufAttrDots = makeBufs(3), bufAttrAll = [],
   bufDiamonds = [], bufTargets = [], bufLabels = makeBufs(4), bufBadges = [];
 var RING_STYLE = [], RING_WIDTH = [1.0, 1.25, 1.9];
 for (i = 0; i < 6; i++) RING_STYLE[i] = KIND_RING[i];
@@ -3391,7 +3411,7 @@ var ATTR_DOT_COLOR = ["#e5484d", "#46c26a", "#4a8fe7"];
 var ATTR_CHOICE_INDEX = { strength: 0, dexterity: 1, intelligence: 2 };
 function resetBufs() {
   var all = [bufBaseNormal, bufBaseAlloc, bufInteriorDark, bufNodeArt,
-    bufAttrAll, bufMasteryGlyphs, bufDiamonds, bufTargets, bufBadges];
+    bufAttrAll, bufDiamonds, bufTargets, bufBadges];
   for (var k = 0; k < all.length; k++) all[k].length = 0;
   [bufHeatGlow, bufHeatCore, bufRings, bufDots, bufAttrDots, bufLabels]
     .forEach(function (group) {
@@ -3662,16 +3682,13 @@ function renderScene(c, w, h, dpr) {
     var frameR = framePx / 2;
     var r = Math.max(KIND_R_MIN[k], frameR);
     if (k === 4) {
-      /* Mastery é arte de fundo do cluster, não um nó alocável: só um
-         glifo ○ pequeno e tênue, sem moldura, ícone nem disco sólido
-         (o atlas do export nem traz ícones de mastery) — bem menor que
-         qualquer moldura de nó, pra não ler como bolinha alocável. A
-         seção é a área tênue atrás das conexões e o nome pequeno
-         aparece com o zoom (fade no bucket de labels), deslocado pra
-         um bolsão livre; a mastery 63710 não tem nome no export. */
-      var glyphR = masteryGlyphRadius(scale);
-      bufMasteryGlyphs.push(px, py, glyphR);
-      iconDiscs.push(px, py, glyphR + 1);
+      /* Centro de mastery: nada desenhado aqui (Joe, 2026-12-18:
+         "pra que tem bola de qlqr forma?") — sem glifo, moldura,
+         ícone nem disco, e sem disco de colisão para labels. A seção
+         é a área tênue atrás das conexões (só membros reais emitem)
+         e o nome pequeno aparece com o zoom (fade no bucket de
+         labels), deslocado pra um bolsão livre; a mastery 63710 não
+         tem nome no export. Não-clicável: fora do hit-test. */
       if (scale > 0.06 && nodeNames[i])
         masteryReqs.push(i);
       continue;
@@ -3876,8 +3893,6 @@ function renderScene(c, w, h, dpr) {
     paintCircles(bufRings[bk3], RING_STYLE[(bk3 / 3) | 0], true, RING_WIDTH[bk3 % 3]);
   for (var dk = 0; dk < bufDots.length; dk++)
     paintCircles(bufDots[dk], RING_STYLE[dk], false);
-  /* centros de mastery: ○ tênue vazado, sem disco — nunca um nó */
-  paintCircles(bufMasteryGlyphs, "rgba(196,168,120,.42)", true, 1);
   for (var ak = 0; ak < 3; ak++)
     paintCircles(bufAttrDots[ak], ATTR_DOT_COLOR[ak], false);
   paintCircles(bufAttrAll, "rgba(0,0,0,.6)", true, 0.8);
@@ -4105,9 +4120,10 @@ function zoomAt(px, py, factor) {
   requestDraw(); scheduleSave();
 }
 function pickNode(px, py) {
-  /* Centro de mastery NÃO é clicável: fora do hit-test. Toque/clique
-     sobre o glifo atravessa como fundo — vale o nó real mais próximo
-     dentro da tolerância, ou nada (desseleciona), como em qualquer
+  /* Centro de mastery NÃO é clicável: fora do hit-test (e nada é
+     desenhado lá). Toque/clique ali atravessa como fundo — vale o nó
+     real mais próximo dentro da tolerância, ou nada (desseleciona),
+     como em qualquer
      ponto vazio do mapa. Sem painel, hover ou cursor de nó pra ele. */
   var w = toWorld(px, py), best = -1, bestD = 1e18;
   var tol = Math.max(190, 16 / view.scale), tol2 = tol * tol;

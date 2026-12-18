@@ -69,8 +69,9 @@ honesto. Já foram tentadas e rejeitadas pelo Joe, nesta ordem:
   Fora do hit-test, busca não o seleciona como nó.
 - Centro de mastery também NÃO influencia a zona: ele era o emissor mais forte
   do campo (peso 1,4) e isso está errado — centro é arte de fundo, não skill.
-  Só membros reais irradiam. (Correção pedida em 2026-12-18, pode ainda não
-  estar no `index.html` deste repo — verificar.)
+  Só membros reais irradiam. (Feito no site em 2026-12-18: área 179,20M →
+  171,26M, fragmentos 557 → 610, membros 2825/2825 abraçados, sem
+  recalibração. Na versão salva pode ainda faltar — verificar.)
 - Mock antes de implementar mudança visual grande. Ele aprova olhando.
 - Não concordar por concordar: demonstrar o plano, discordar com argumento.
 
@@ -117,9 +118,9 @@ reduzido 117,2M. Área grande não é o problema em si; ilegibilidade é.
 
 ## O que falta / onde você entra
 
-1. Tirar o centro de mastery como emissor do campo nas duas versões e
-   recalibrar sigma/limiar pra membro seguir abraçado sem voltar a sopa.
-   Reportar área/fragmentos/sobreposição antes→depois.
+1. Tirar o centro de mastery como emissor do campo na versão salva (site já
+   feito, números acima) e recalibrar sigma/limiar pra membro seguir
+   abraçado sem voltar a sopa. Reportar área/fragmentos/sobreposição.
 2. Confirmar que nada é desenhado na posição do centro e que ele está fora
    do hit-test e da busca (pode já estar feito no site; verificar, não supor).
 3. Calibração de legibilidade: o critério é o olho do Joe nas regiões
