@@ -112,7 +112,8 @@ STATE EXPORT / IMPORT FORMAT  (schema "poe2-tree-state/v1")
   disconnected from the start. Each allocated "Attribute" (+5 to any
   Attribute) node shows its choice as a coloured dot inside the ring
   (red Strength / green Dexterity / blue Intelligence, PoE colours) and
-  pulses gold while unchosen. Clicking an allocated Attribute opens the
+  breathes gold while unchosen (slow ~2s sinusoidal halo/glow, always
+  animated — it is the attention cue — until a choice is made). Clicking an allocated Attribute opens the
   options around the node in a radial, Ubuntu-logo style (Str top,
   Dex right, Int left, and a 4th grey hollow ✕ dot at the bottom that
   disables the node: removes the allocation and clears the choice);
@@ -268,13 +269,15 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
   .unset{ color:#e8b34a; }
   .attr-dot{ display:inline-block; width:10px; height:10px; border-radius:50%;
     margin-right:6px; vertical-align:-1px; border:1px solid rgba(0,0,0,.55); }
-  .attr-dot.unset-dot{ background:transparent; border:2px solid #e8b34a;
-    animation:attrPulse 1.4s ease-in-out infinite; }
+  .attr-dot.unset-dot{ background:rgba(232,179,74,.25); border:2px solid #e8b34a;
+    animation:attrBreath 2s ease-in-out infinite; }
   .attr-dot.disable-dot{ background:transparent; border:2px solid #8a8378; }
-  @keyframes attrPulse{
-    0%,100%{ transform:scale(.75); opacity:.55; box-shadow:0 0 0 0 rgba(232,179,74,.55); }
-    50%{ transform:scale(1.15); opacity:1; box-shadow:0 0 0 6px rgba(232,179,74,0); } }
-  @media (prefers-reduced-motion: reduce){ .attr-dot.unset-dot{ animation:none; } }
+  /* breath: swells and settles, glow rising and falling with it */
+  @keyframes attrBreath{
+    0%,100%{ transform:scale(.8); opacity:.6;
+      box-shadow:0 0 2px 0 rgba(232,179,74,.45); }
+    50%{ transform:scale(1.3); opacity:1;
+      box-shadow:0 0 10px 4px rgba(232,179,74,.75); } }
   button:disabled{ opacity:.45; cursor:default; }
   #lastAction{ font-size:13px; color:var(--dim); background:#100d0a;
     border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
@@ -340,7 +343,7 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
       <br>Attribute: <span style="color:#e5484d">●</span> Str ·
       <span style="color:#46c26a">●</span> Dex ·
       <span style="color:#4a8fe7">●</span> Int ·
-      <span style="color:#e8b34a">◎</span> pulsante = sem escolha (clique no nó)
+      <span style="color:#e8b34a">◎</span> respirando = sem escolha (clique no nó)
       <br><span style="color:#8a8378">✕</span> no radial / botão direito = desabilitar nó marcado
     </div>
     <div class="zoom-tools">
@@ -499,7 +502,7 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     que ficar desconectado do início.</p>
     <p><strong>Attribute = escolha do jogador.</strong> Cada nó “Attribute” (+5 to any Attribute)
     alocado mostra a escolha como <strong>bolinha colorida dentro do anel</strong> — vermelha
-    Strength, verde Dexterity, azul Intelligence — e <strong>pulsa dourado enquanto não foi
+    Strength, verde Dexterity, azul Intelligence — e <strong>respira dourado enquanto não foi
     escolhido</strong>. Clicar num Attribute alocado abre as opções <strong>em volta do nó</strong>,
     em círculo radial tipo logo do Ubuntu (Str no topo, Dex à direita, Int à esquerda e um
     <strong>4º botão cinza vazado com ✕ embaixo, que desabilita o nó</strong> — remove a alocação
@@ -666,7 +669,7 @@ function allocatePath(idx) {
   state.lastAction = "Alocado(s) " + added.length + " ponto(s), nesta ordem: " +
     added.map(nodeName).join(" → ") + "." +
     (unset ? " Falta escolher Str/Dex/Int em " + unset +
-      " nó(s) Attribute novo(s) — eles ficam pulsando no mapa; clique num deles " +
+      " nó(s) Attribute novo(s) — eles ficam respirando no mapa; clique num deles " +
       "e escolha a bolinha em volta do nó." : "");
   return added;
 }
@@ -907,10 +910,11 @@ var KIND_R_MAX = { 0: 7, 1: 11, 2: 16, 3: 10, 4: 13, 5: 15 };
 var KIND_RING = { 0: "rgba(143,123,95,.48)", 1: "rgba(172,133,76,.58)",
   2: "rgba(196,154,88,.72)", 3: "rgba(84,150,158,.62)",
   4: "rgba(150,128,94,.22)", 5: "rgba(200,162,74,.85)" };
-/* ── Attribute radial + unset pulse ───────────────────────────────────────
+/* ── Attribute radial + unset breath ───────────────────────────────────────
    Allocated Attribute with a choice: solid coloured dot inside the ring
-   (red Str / green Dex / blue Int). Allocated but unchosen: gold pulse
-   (expanding halo + blinking hollow dot) until the player chooses.
+   (red Str / green Dex / blue Int). Allocated but unchosen: gold breath —
+   a slow ~2s sinusoidal cycle, halo/ring swelling and settling while the
+   glow rises and falls — until the player chooses.
    Clicking an allocated Attribute opens the options around the node,
    Ubuntu-logo style (Str top, Dex right, Int left, grey hollow ✕ disable
    at the bottom); clicking a choice dot records it and closes, clicking
@@ -924,7 +928,9 @@ function hasUnsetAttr() {
 }
 var attrAnimRunning = false, attrAnimLast = 0;
 function ensureAttrAnimation() {
-  if (attrAnimRunning || reduceMotion) return;
+  /* The breath is the requested attention cue, so it animates even under
+     prefers-reduced-motion; it stops as soon as no Attribute is unchosen. */
+  if (attrAnimRunning) return;
   function needed() {
     return hasUnsetAttr() ||
       (attrRadialIdx >= 0 && performance.now() - attrRadialOpenedAt < 240);
@@ -932,7 +938,7 @@ function ensureAttrAnimation() {
   if (!needed()) return;
   attrAnimRunning = true;
   requestAnimationFrame(function tick(now) {
-    if (now - attrAnimLast >= 50) { attrAnimLast = now; draw(); }
+    if (now - attrAnimLast >= 33) { attrAnimLast = now; draw(); }
     if (needed()) requestAnimationFrame(tick);
     else attrAnimRunning = false;
   });
@@ -1025,8 +1031,8 @@ function draw() {
       (!state.allocated[attrRadialIdx] || !isAttributeNode(attrRadialIdx)))
     closeAttrRadial();
   var nowMs = performance.now();
-  var pulsePhase = reduceMotion ? 0.5 : (nowMs / 1400) % 1;
-  var pulseBlink = reduceMotion ? 0.9 : 0.62 + 0.38 * Math.sin(nowMs / 220);
+  /* breath 0→1→0 every 2s, sinusoidal: inhale (swell + brighten), exhale */
+  var breath = 0.5 + 0.5 * Math.sin(nowMs * Math.PI / 1000);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
   var b = bfs(), selPath = state.selected >= 0 ? pathTo(state.selected, b) : null;
@@ -1132,14 +1138,24 @@ function draw() {
     var attrUnset = isAttrAlloc && !attrChoice;
     var drawR = isAttrAlloc ? Math.max(r, 3.8) : r;
     if (attrUnset) {
-      /* sem escolha: halo dourado expandindo, chama atenção até escolher */
+      /* sem escolha: respiração dourada — halo e brilho expandem/contraem
+         num ciclo lento de ~2s. Tamanho mínimo em px de tela, então chama
+         atenção em qualquer zoom, mesmo com o mapa parado. */
+      var baseR = Math.max(drawR, 5);
+      var haloR = baseR + 3 + breath * 7;
+      /* brilho difuso atrás do halo, subindo e descendo com a respiração */
+      ctx.beginPath(); ctx.arc(p[0], p[1], haloR, 0, 7);
+      ctx.strokeStyle = "rgba(232,179,74," + (0.10 + 0.20 * breath).toFixed(3) + ")";
+      ctx.lineWidth = 6 + breath * 6; ctx.stroke();
+      /* halo principal, inchando e assentando */
+      ctx.beginPath(); ctx.arc(p[0], p[1], haloR, 0, 7);
+      ctx.strokeStyle = "rgba(255,205,92," + (0.45 + 0.55 * breath).toFixed(3) + ")";
+      ctx.lineWidth = 1.8 + breath * 1.6; ctx.stroke();
+      /* anel interno colado no nó, respirando junto */
       ctx.beginPath();
-      ctx.arc(p[0], p[1], drawR + 2 + pulsePhase * 8, 0, 7);
-      ctx.strokeStyle = "rgba(232,179,74," + ((1 - pulsePhase) * 0.85).toFixed(3) + ")";
-      ctx.lineWidth = 2; ctx.stroke();
-      ctx.beginPath(); ctx.arc(p[0], p[1], drawR + 2.5, 0, 7);
-      ctx.strokeStyle = "rgba(232,179,74," + (0.3 + 0.35 * pulseBlink).toFixed(3) + ")";
-      ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.arc(p[0], p[1], drawR + 1.2 + breath * 2.2, 0, 7);
+      ctx.strokeStyle = "rgba(232,179,74," + (0.35 + 0.55 * breath).toFixed(3) + ")";
+      ctx.lineWidth = 1.4 + breath; ctx.stroke();
     }
     /* interior escuro + anel fino */
     ctx.beginPath(); ctx.arc(p[0], p[1], drawR, 0, 7);
@@ -1155,16 +1171,18 @@ function draw() {
       ctx.fillStyle = attrColor(attrChoice); ctx.fill();
       ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 0.8; ctx.stroke();
     } else if (attrUnset) {
-      /* bolinha vazada piscando (+ "?" quando há espaço) = falta escolher */
+      /* bolinha vazada respirando (+ "?" quando há espaço) = falta escolher */
       ctx.beginPath();
-      ctx.arc(p[0], p[1], Math.max(1.7, drawR * 0.48), 0, 7);
-      ctx.fillStyle = "rgba(232,179,74," + (0.14 + 0.2 * pulseBlink).toFixed(3) + ")";
+      ctx.arc(p[0], p[1],
+        Math.max(1.9, drawR * 0.48) * (0.82 + 0.38 * breath), 0, 7);
+      ctx.fillStyle = "rgba(232,179,74," + (0.16 + 0.40 * breath).toFixed(3) + ")";
       ctx.fill();
-      ctx.strokeStyle = "rgba(232,179,74," + pulseBlink.toFixed(3) + ")";
-      ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.strokeStyle = "rgba(255,205,92," + (0.6 + 0.4 * breath).toFixed(3) + ")";
+      ctx.lineWidth = 1.4 + 0.8 * breath; ctx.stroke();
       if (drawR >= 5.5) {
         ctx.font = "bold 9px Georgia,serif"; ctx.textAlign = "center";
-        ctx.textBaseline = "middle"; ctx.fillStyle = "#e8b34a";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "rgba(255,205,92," + (0.7 + 0.3 * breath).toFixed(3) + ")";
         ctx.fillText("?", p[0], p[1] + 0.5);
         ctx.textBaseline = "alphabetic";
       }
@@ -1463,12 +1481,12 @@ function renderPanel() {
       (choice ? ' Marcado: <span class="attr-dot" style="background:' +
                 attrColor(choice) + '"></span><b>+5 ' + attrShort(choice) +
                 "</b> (clique de novo para limpar)."
-              : ' <span class="unset">Ainda sem escolha — ele fica pulsando no mapa.</span>') +
+              : ' <span class="unset">Ainda sem escolha — ele fica respirando no mapa.</span>') +
       (state.allocated[idx]
         ? " Clique no nó no mapa: abrem as bolinhas em volta dele " +
           "(vermelha Str, verde Dex, azul Int e a cinza ✕ embaixo, que desabilita o nó). " +
           "Botão direito num nó marcado também desabilita."
-        : " Ao alocar, ele pulsa até você escolher a bolinha.") +
+        : " Ao alocar, ele respira até você escolher a bolinha.") +
       '</p><div class="attr-btns" role="group" aria-label="Escolher atributo">' +
       attrButtonsHtml(idx) + "</div></div>";
     bindAttrButtons($("attrChoice"));
@@ -1596,9 +1614,9 @@ function renderPanel() {
           o.short + " <b>+" + attrCounts[o.id] * 5 + "</b>";
       }).join(" · ") +
       (attrUnset ? ' · <span class="unset">' + attrUnset +
-                   " sem escolha (pulsando no mapa)</span>"
+                   " sem escolha (respirando no mapa)</span>"
                  : " · todos escolhidos")
-    : "Nenhum nó Attribute alocado ainda. Quando alocar um, ele pulsa no mapa " +
+    : "Nenhum nó Attribute alocado ainda. Quando alocar um, ele respira no mapa " +
       "até você clicar nele e escolher a bolinha: vermelha Str, verde Dex, azul Int.";
   $("attrList").innerHTML =
     (attrUnset
