@@ -36,6 +36,10 @@ heat-map logic.
   disables it too.
 - **State/build JSON import and export.** Copy or download your state, give it
   to your AI, and import the builds/state it returns.
+- **Autosave.** State saves itself to your browser's localStorage on every
+  change and is restored when you reopen the page, so you do not refill it
+  each visit. It is per browser and per origin — it does not sync between
+  devices. "Apagar estado salvo e resetar" (erase saved state) clears it.
 
 ## Data and limitations
 

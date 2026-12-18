@@ -37,6 +37,24 @@ PURPOSE
   can reply with a build JSON (or a full state JSON) that the player imports
   back into this page. Keep that contract working above all else.
 
+  AUTOSAVE (localStorage): every state change — allocated nodes, targets,
+  attributeChoices, selected build, intentions, imported/custom builds,
+  class start, selected node, click mode, heat toggle and map view — is
+  saved automatically (debounced ~300 ms, flushed on pagehide) to
+  localStorage under the versioned key "poe-heat-map-state-v1", storing
+  exactly the exported state JSON (schema "poe2-tree-state/v1", including
+  its "ui" and "lastAction" fields). On open, a saved state is validated
+  and restored automatically; importing a state JSON replaces the current
+  state and saves it; clearing marks updates the saved state. The
+  "Apagar estado salvo e resetar" button removes the key and resets the
+  tool to defaults (autosave resumes on the next change). Storage is
+  per browser + origin: another device, browser, profile, private window
+  or address (including a moved file:// copy) has a different vault and
+  nothing syncs between them. If localStorage is unavailable or full
+  (private mode, file:// restrictions, quota), every read/write is wrapped
+  in try/catch, the tool keeps working in memory, the panel says autosave
+  is unavailable, and the exported JSON remains the portable fallback.
+
 TREE DATA
   Real PoE2 1.0.0-preview tree from Grinding Gear Games' official export
   (github.com/grindinggear/poe2-skilltree-export, data.json @ 73854d1,
@@ -119,7 +137,15 @@ STATE EXPORT / IMPORT FORMAT  (schema "poe2-tree-state/v1")
                    "nextBuildTarget": { "order": 5, "name": …, "distancePoints": n } | null,
                    "targetsWithDistance": [{ "name": …, "id": …,
                      "distancePoints": n, "pathNotables": ["…", …] }] },
+      "ui": { "mode": "alloc", "heatOn": true,
+              "view": { "cx": …, "cy": …, "scale": … } },
+      "lastAction": "plain-words record of the last change",
       "builds": [ …imported/custom builds, so the file+state stay portable… ] }
+  This exact object is what autosave stores in localStorage (see AUTOSAVE
+  above). Importing a state whose "builds" is an array replaces the
+  imported/custom builds with that list (an imported build whose id matches
+  a builtin overrides it in place and travels in "builds", so autosave and
+  export carry the override and reset restores the builtin).
   Import accepts that state, a single build, {build:{…}} or {builds:[…]},
   pasted as text or chosen as a .json file. Unknown node ids are reported,
   never silently invented. Distances are BFS shortest paths in passive
@@ -167,8 +193,11 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
      return it as an importable build JSON in the format above.
   3. To add a build permanently, append it to BUILTIN_BUILDS (after Shield
      Wall) or hand it over as JSON — both are first-class.
-  4. Keep everything in this one file, classic scripts only, no storage APIs
-     (state lives in the exported JSON), no fake "saved/synced" claims.
+  4. Keep everything in this one file, classic scripts only. Autosave is
+     localStorage only (key "poe-heat-map-state-v1", same JSON as export,
+     debounced, try/catch around every access, restore-on-open validated,
+     erase/reset button in "Seu estado"); never claim it syncs between
+     devices/browsers/origins — the exported JSON is the portable bridge.
   5. Fan-made tool, not affiliated with Grinding Gear Games. Tree data and
      names are GGG's; this file only re-presents the official export.
   6. Keep the license header at the top of this file (SPDX identifier,
@@ -334,7 +363,7 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
 <body>
 <header>
   <h1>PoE2 Skill Tree</h1>
-  <span class="hint">árvore passiva real (GGG 1.0.0-preview) · clique num anel para marcar onde você está e para onde vai · arraste, roda do mouse ou pinça para zoom · exporte o estado em JSON e cole na conversa com a sua IA · botão direito num nó marcado desabilita</span>
+  <span class="hint">árvore passiva real (GGG 1.0.0-preview) · clique num anel para marcar onde você está e para onde vai · arraste, roda do mouse ou pinça para zoom · autosave neste navegador · exporte o estado em JSON e cole na conversa com a sua IA · botão direito num nó marcado desabilita</span>
 </header>
 
 <div class="controls">
@@ -423,7 +452,9 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
       <button id="btnUndo">Desfazer última alteração</button>
       <button id="btnClearAlloc">Limpar alocação</button>
       <button id="btnClearTargets">Limpar alvos</button>
+      <button id="btnEraseSaved" title="Apaga o estado salvo neste navegador e volta a ferramenta ao padrão">Apagar estado salvo e resetar</button>
     </div>
+    <p class="kv" id="saveStatus" role="status">Autosave: suas marcações são salvas automaticamente neste navegador/origem e restauradas ao reabrir. Não sincroniza entre aparelhos.</p>
 
    </section>
    <section>
@@ -453,9 +484,11 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
       </label>
     </div>
     <p id="msg" role="status"></p>
-    <p class="kv">Este arquivo solto <b>não sincroniza sozinho</b> com Muse nem com nenhuma IA.
-      O caminho é: copie o estado JSON → cole na conversa → a IA responde com análise,
-      distâncias e, se quiser, uma build JSON para você importar aqui.</p>
+    <p class="kv">O estado <b>fica salvo automaticamente neste navegador/origem</b> (localStorage)
+      e volta ao reabrir — mas <b>não sincroniza</b> entre aparelhos, navegadores ou endereços,
+      nem sozinho com Muse ou qualquer IA. Para levar para outro lugar, o caminho continua
+      sendo o JSON: copie o estado → cole na conversa → a IA responde com análise, distâncias
+      e, se quiser, uma build JSON para você importar aqui (importar substitui e já salva).</p>
    </section>
   </aside>
 </main>
@@ -469,6 +502,24 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     calcula distâncias em pontos. Não é mecânica de jogo e não fala com o jogo. Este arquivo é a
     versão compartilhável (HTML/CSS/JS num arquivo só, sem backend); ele <strong>não sincroniza
     automaticamente</strong> com Muse ou qualquer IA — a ponte é o JSON de exportar/importar.</p>
+
+    <p><strong>Autosave (localStorage).</strong> Toda mudança de estado — nós alocados, alvos,
+    escolhas Str/Dex/Int, build selecionada, intenções, builds importadas, início de classe, nó
+    selecionado, modo de clique, calor ligado/desligado e posição/zoom do mapa — é salva
+    automaticamente (debounce de ~300&nbsp;ms, com gravação imediata ao sair/esconder a página) no
+    <code>localStorage</code>, chave versionada <code>poe-heat-map-state-v1</code>, guardando
+    exatamente o mesmo objeto do JSON exportado (schema <code>poe2-tree-state/v1</code>, incluindo
+    <code>ui</code> e <code>lastAction</code>). Ao abrir, o estado salvo é validado (ids
+    desconhecidos, masteries/inícios e escolhas inválidas são ignorados) e restaurado sozinho.
+    Importar um estado JSON <strong>substitui</strong> o atual e já salva; limpar alocação/alvos
+    atualiza o salvo; o botão <strong>“Apagar estado salvo e resetar”</strong> (em “Seu estado”)
+    apaga a chave e volta a ferramenta ao padrão, e o autosave só volta a gravar na próxima
+    mudança. O cofre é <strong>deste navegador + origem</strong>: outro aparelho, navegador,
+    perfil, janela privada ou endereço (inclusive uma cópia <code>file://</code> movida) tem outro
+    cofre — <strong>nada sincroniza entre aparelhos</strong>. Se o localStorage estiver bloqueado
+    ou cheio (modo privado, restrição de <code>file://</code>, quota), toda leitura/escrita é
+    protegida com try/catch: a ferramenta continua funcionando na memória, o painel avisa que o
+    autosave está indisponível e o JSON exportado continua sendo o jeito portátil de guardar.</p>
 
     <p><strong>Dados.</strong> Árvore real 1.0.0-preview do export oficial da GGG
     (<code>grindinggear/poe2-skilltree-export</code>, <code>data.json</code> @ <code>73854d1</code>,
@@ -549,8 +600,17 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
       "allocated": false, "distancePoints": 3 },
     "targetsWithDistance": [{ "name": "Mighty Tower", "id": 10500,
       "distancePoints": 9, "pathNotables": ["Brutal", "…"] }] },
+  "ui": { "mode": "alloc", "heatOn": true,
+          "view": { "cx": -2300, "cy": 1500, "scale": 0.105 } },
+  "lastAction": "registro em palavras da última alteração",
   "builds": [ /* builds importadas, p/ o estado continuar portátil */ ]
 }</pre>
+    <p>É esse mesmo objeto que o autosave guarda no localStorage (ver “Autosave” acima). Importar
+    um estado com <code>builds</code> em lista <strong>substitui</strong> as builds
+    importadas/personalizadas por essa lista; uma build importada com o mesmo <code>id</code> de
+    uma embutida (ex.: <code>shield-wall</code>) a sobrescreve no lugar e viaja dentro de
+    <code>builds</code>, então autosave e exportação carregam a sobrescrita — e o reset volta à
+    build embutida original.</p>
     <p>Distância = caminho mais curto (BFS) em pontos passivos sobre as conexões reais. Alocar um nó
     aloca o caminho inteiro, <strong>mas caminho com mais de 1 ponto pede confirmação</strong>: o
     primeiro clique só mostra a prévia listando cada nó que entraria (inclusive nós de viagem,
@@ -589,8 +649,11 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     <p><strong>Como continuar o projeto.</strong> (1) Peça o estado JSON exportado antes de aconselhar;
     responda com nomes + ids + distâncias em pontos. (2) Ao propor build, devolva o JSON importável
     acima. (3) Para fixar uma build no arquivo, acrescente-a a <code>BUILTIN_BUILDS</code> depois de
-    Shield Wall. (4) Mantenha tudo neste arquivo único, scripts clássicos, sem APIs de storage (o
-    estado vive no JSON exportado) e sem prometer salvamento/sincronização que não existe.
+    Shield Wall. (4) Mantenha tudo neste arquivo único, scripts clássicos; autosave só via
+    localStorage (chave <code>poe-heat-map-state-v1</code>, mesmo JSON da exportação, debounce,
+    try/catch em todo acesso, restauração validada ao abrir, botão de apagar/resetar) e sem
+    prometer sincronização entre aparelhos/navegadores/origens — o JSON exportado é a ponte
+    portátil.
     (5) Atualizar a árvore: baixar o novo <code>data.json</code> do repo da GGG e regenerar
     <code>TREE_NODES</code>/<code>TREE_EDGES</code> no formato comentado no topo do arquivo.</p>
   </div>
@@ -657,7 +720,8 @@ var INTENTIONS = [
   { id: "critico", label: "Crítico", keywords: { "critical": 6 } }
 ];
 
-/* ── State (in-memory only; persistence = exported JSON) ────────────────── */
+/* ── State (autosaved to localStorage; exported JSON is the portable
+   bridge to the AI / other devices — see AUTOSAVE in the handoff) ─────── */
 var state = {
   classStartId: 47175,          // Warrior / Marauder
   buildId: "shield-wall",       // null = off/none
@@ -687,6 +751,57 @@ function closeAttrRadial() {
   attrRadialIdx = -1; attrHover = null;
   if (typeof canvas !== "undefined" && canvas) canvas.style.cursor = "";
 }
+
+/* ── Autosave (localStorage) ──────────────────────────────────────────────
+   Every state change schedules a debounced save of exactly the exported
+   state JSON (exportState(), schema "poe2-tree-state/v1") under a
+   versioned key; on open the saved state is validated and restored (see
+   restoreSavedState at boot). Storage is per browser + origin and never
+   syncs between devices. All storage access is try/catch: private mode,
+   file:// restrictions or a full quota must never break the tool — it
+   keeps working in memory and the panel says autosave is unavailable.
+   lastPersistedFingerprint is the JSON we believe is already stored (or,
+   right after boot/erase, the current state): saving an unchanged state
+   is a no-op, so merely opening the page creates no key and erasing the
+   saved state is not undone by the reset's own refresh. */
+var STORAGE_KEY = "poe-heat-map-state-v1";
+var saveTimer = null, lastPersistedFingerprint = null;
+function setSaveStatus(text) {
+  var el = document.getElementById("saveStatus");
+  if (el) el.textContent = text;
+}
+function saveStateNow() {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  var text;
+  try { text = JSON.stringify(exportState()); }
+  catch (e) { return false; }
+  if (text === lastPersistedFingerprint) return true;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, text);
+  } catch (e) {
+    setSaveStatus("Autosave indisponível neste navegador/origem " +
+      "(localStorage bloqueado ou cheio). A ferramenta continua funcionando " +
+      "na memória; exporte o JSON para guardar o estado.");
+    return false;
+  }
+  lastPersistedFingerprint = text;
+  setSaveStatus("Autosave: salvo automaticamente neste navegador/origem às " +
+    new Date().toLocaleTimeString("pt-BR") +
+    " e restaurado ao reabrir. Não sincroniza entre aparelhos.");
+  return true;
+}
+function scheduleSave() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(function () { saveTimer = null; saveStateNow(); }, 300);
+}
+/* Flush a pending debounced save when the page goes away or is hidden, so
+   a change made a split second before closing/reloading is not lost. The
+   fingerprint check makes this a no-op when nothing changed. */
+window.addEventListener("pagehide", saveStateNow);
+window.addEventListener("beforeunload", saveStateNow);
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "hidden") saveStateNow();
+});
 
 /* ── Graph ──────────────────────────────────────────────────────────────── */
 var N = TREE_NODES.length;
@@ -889,7 +1004,20 @@ function bulkAttributeChoice(choice) {
 }
 
 /* ── Builds / heat ──────────────────────────────────────────────────────── */
-function allBuilds() { return BUILTIN_BUILDS.concat(state.customBuilds); }
+/* Builtins first (Shield Wall first), then imported/custom builds. An
+   imported build whose id matches a builtin overrides it IN PLACE (same
+   dropdown position) while living in state.customBuilds, so autosave and
+   the exported "builds" list carry the override and reset/erasing the
+   saved state restores the original builtin. */
+function allBuilds() {
+  var byId = {}, order = [];
+  BUILTIN_BUILDS.concat(state.customBuilds).forEach(function (bd) {
+    if (!bd || !bd.id) return;
+    if (!byId[bd.id]) order.push(bd.id);
+    byId[bd.id] = bd;
+  });
+  return order.map(function (id) { return byId[id]; });
+}
 function activeBuild() {
   if (!state.buildId) return null;
   var bs = allBuilds();
@@ -1412,7 +1540,7 @@ canvas.addEventListener("pointermove", function (e) {
   }
   var dx = e.offsetX - prev[0], dy = e.offsetY - prev[1];
   dragMoved += Math.abs(dx) + Math.abs(dy);
-  if (dragMoved > 4) { view.cx -= dx / view.scale; view.cy -= dy / view.scale; draw(); }
+  if (dragMoved > 4) { view.cx -= dx / view.scale; view.cy -= dy / view.scale; draw(); scheduleSave(); }
 });
 function endPointer(e) {
   var wasClick = dragMoved <= 4 && Object.keys(pointers).length === 1;
@@ -1452,7 +1580,7 @@ function zoomAt(px, py, factor) {
   view.scale = Math.min(0.6, Math.max(0.008, view.scale * factor));
   var after = toWorld(px, py);
   view.cx += before[0] - after[0]; view.cy += before[1] - after[1];
-  draw();
+  draw(); scheduleSave();
 }
 function pickNode(px, py) {
   var w = toWorld(px, py), best = -1, bestD = 1e18;
@@ -1531,12 +1659,12 @@ function fitView() {
   if (!w || !h) return;
   view.cx = -80; view.cy = 130; /* centro dos limites reais da árvore */
   view.scale = Math.min(w / 26200, h / 25800) * 0.99;
-  draw();
+  draw(); scheduleSave();
 }
 function centreOn(idx, scale) {
   view.cx = TREE_NODES[idx][1]; view.cy = TREE_NODES[idx][2];
   if (scale) view.scale = scale;
-  draw();
+  draw(); scheduleSave();
 }
 /* jump to a node from a panel list; allocated Attribute opens its radial */
 function focusNode(idx) {
@@ -1544,7 +1672,7 @@ function focusNode(idx) {
   centreOn(idx, Math.max(view.scale, 0.07));
   if (state.allocated[idx] && isAttributeNode(idx)) openAttrRadial(idx);
   else closeAttrRadial();
-  draw(); renderPanel();
+  draw(); renderPanel(); scheduleSave();
 }
 
 /* ── Side panel ─────────────────────────────────────────────────────────── */
@@ -1552,7 +1680,14 @@ var $ = function (id) { return document.getElementById(id); };
 var KIND_LABEL = { 0: "Nó pequeno", 1: "Notable", 2: "Keystone", 3: "Jewel socket", 4: "Mastery (centro de cluster, não alocável)", 5: "Início de classe" };
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) {
   return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-function refresh() { computeHeat(); draw(); renderPanel(); ensureAttrAnimation(); }
+/* Central repaint after a state change — also the autosave hook: nearly
+   every mutation (allocate/remove/disable/attribute/target/build/class/
+   intentions/clear/undo/import/selection) funnels through here. The few
+   paths that only redraw (mode, heat, view, focus) call scheduleSave()
+   themselves. Saving an unchanged state is a fingerprint no-op. */
+function refresh() {
+  computeHeat(); draw(); renderPanel(); ensureAttrAnimation(); scheduleSave();
+}
 function attrButtonsHtml(idx) {
   var suggested = suggestedAttrId();
   var html = ATTR_OPTIONS.map(function (o) {
@@ -1852,6 +1987,19 @@ function setMode(m) {
   $("modeAlloc").setAttribute("aria-pressed", m === "alloc");
   $("modeTarget").setAttribute("aria-pressed", m === "target");
   $("modeLook").setAttribute("aria-pressed", m === "look");
+  scheduleSave();
+}
+/* Make every control reflect `state` — used after restoring the autosave,
+   importing a state JSON, or resetting. */
+function syncControlsFromState() {
+  rebuildBuildDropdown();
+  $("classSelect").value = String(state.classStartId);
+  document.querySelectorAll("[data-intention]").forEach(function (cb) {
+    cb.checked = !!state.intentions[cb.dataset.intention];
+  });
+  setMode(state.mode);
+  $("heatToggle").setAttribute("aria-pressed", state.heatOn);
+  $("heatToggle").textContent = state.heatOn ? "Calor de sinergia" : "Calor de sinergia (off)";
 }
 $("modeAlloc").addEventListener("click", function () { setMode("alloc"); });
 $("modeTarget").addEventListener("click", function () { setMode("target"); });
@@ -1860,7 +2008,7 @@ $("heatToggle").addEventListener("click", function () {
   state.heatOn = !state.heatOn;
   $("heatToggle").setAttribute("aria-pressed", state.heatOn);
   $("heatToggle").textContent = state.heatOn ? "Calor de sinergia" : "Calor de sinergia (off)";
-  draw(); renderPanel();
+  draw(); renderPanel(); scheduleSave();
 });
 $("btnAlloc").addEventListener("click", function () {
   if (state.selected >= 0) {
@@ -1993,6 +2141,11 @@ function exportState() {
             .map(function (n) { return nodeName(n); }) };
       })
     },
+    /* UI preferences + map view, so reopening (autosave) or importing this
+       state lands exactly where the player left off. */
+    ui: { mode: state.mode, heatOn: state.heatOn,
+          view: { cx: view.cx, cy: view.cy, scale: view.scale } },
+    lastAction: state.lastAction,
     builds: state.customBuilds
   };
 }
@@ -2023,83 +2176,143 @@ $("btnDownloadState").addEventListener("click", function () {
 $("btnDownloadHtml").addEventListener("click", function () {
   download("poe2-skill-tree.html",
     "<!doctype html>\n" + document.documentElement.outerHTML, "text/html");
-  msg("HTML baixado: um arquivo só, abre em qualquer navegador, sem servidor.");
+  msg("HTML baixado: um arquivo só, abre em qualquer navegador, sem servidor. " +
+      "O autosave não vai junto (é deste navegador/origem): baixe também o estado .json " +
+      "e importe lá para levar suas marcações.");
 });
 function validBuild(bd) {
-  return bd && typeof bd === "object" && bd.id && bd.name &&
-    bd.keywords && typeof bd.keywords === "object" &&
+  return bd && typeof bd === "object" && !Array.isArray(bd) &&
+    typeof bd.id === "string" && bd.id && typeof bd.name === "string" && bd.name &&
+    bd.keywords && typeof bd.keywords === "object" && !Array.isArray(bd.keywords) &&
     (!bd.targetNotables || Array.isArray(bd.targetNotables)) &&
     (!bd.laterNotables || Array.isArray(bd.laterNotables));
 }
-function importBuilds(list) {
+/* Import builds into state.customBuilds (sanitised copies). With
+   replaceExisting, the imported list REPLACES all custom builds — that is
+   how importing/restoring a state JSON substitutes the previous state.
+   A build whose id matches a builtin is kept here too: allBuilds()
+   overrides the builtin in place, so autosave/export carry the override
+   and reset restores the original builtin. */
+function importBuilds(list, replaceExisting) {
+  if (replaceExisting) state.customBuilds = [];
   var added = 0;
-  list.forEach(function (bd) {
+  (Array.isArray(list) ? list : []).forEach(function (bd) {
     if (!validBuild(bd)) return;
+    bd = Object.assign({}, bd);
     /* suggestedAttribute: keep only a valid "str"|"dex"|"int" (full names
        normalised); absent/invalid = no suggestion. Stored on the build,
        so it round-trips through the exported state JSON (builds: […] ). */
-    bd = Object.assign({}, bd);
     var suggested = normalizeSuggestedAttribute(bd.suggestedAttribute);
     if (suggested) bd.suggestedAttribute = suggested;
     else delete bd.suggestedAttribute;
+    var kw = {};
+    Object.keys(bd.keywords).forEach(function (term) {
+      var w = +bd.keywords[term];
+      if (isFinite(w)) kw[term] = w;
+    });
+    bd.keywords = kw;
+    ["targetNotables", "laterNotables"].forEach(function (field) {
+      if (Array.isArray(bd[field]))
+        bd[field] = bd[field].filter(function (n) { return typeof n === "string"; });
+      else delete bd[field];
+    });
+    if (typeof bd.classStart !== "string") delete bd.classStart;
+    if (typeof bd.notes !== "string") delete bd.notes;
     state.customBuilds = state.customBuilds.filter(function (x) { return x.id !== bd.id; });
-    if (!BUILTIN_BUILDS.some(function (x) { return x.id === bd.id; })) state.customBuilds.push(bd);
-    else BUILTIN_BUILDS = BUILTIN_BUILDS.map(function (x) { return x.id === bd.id ? bd : x; });
+    state.customBuilds.push(bd);
     added++;
   });
   return added;
 }
-function importData(data) {
-  if (!data || typeof data !== "object") throw new Error("JSON não é um objeto.");
-  if (data.schema === "poe2-tree-state/v1" || data.allocated || data.targets) {
-    var unknown = [];
-    function toSet(list) {
-      var set = {};
-      (list || []).forEach(function (ref) {
-        var id = typeof ref === "object" ? ref.id : ref;
-        if (idToIndex[id] === undefined) unknown.push(id);
-        else set[idToIndex[id]] = true;
-      });
-      return set;
-    }
-    if (data.builds) importBuilds(data.builds);
-    var cs = CLASS_STARTS.filter(function (c) { return c.label === data.classStart; })[0];
-    if (cs) { state.classStartId = cs.id; $("classSelect").value = String(cs.id); }
-    state.allocated = toSet(data.allocated);
-    state.targets = toSet(data.targets);
-    /* Str/Dex/Int choices: from attributeChoices map and/or per-node field */
-    state.attributeChoices = {};
-    (data.allocated || []).forEach(function (ref) {
-      if (ref && typeof ref === "object" && ref.attributeChoice &&
-          idToIndex[ref.id] !== undefined && isAttributeNode(idToIndex[ref.id]) &&
-          validAttr(ref.attributeChoice))
-        state.attributeChoices[idToIndex[ref.id]] = ref.attributeChoice;
+/* Apply a state object (schema "poe2-tree-state/v1") to `state`, replacing
+   the current marks. Shared by JSON import and autosave restore, so both
+   validate identically: unknown node ids are reported (never invented),
+   masteries/class starts can't be allocated or targeted, targets that are
+   allocated drop out, attribute choices only stick to allocated Attribute
+   nodes, intentions/build/class/mode/heat/view are checked against known
+   values. A "builds" array replaces the imported/custom builds; without
+   one, existing custom builds are kept. Does not repaint or save — the
+   caller does. Returns { unknown: [ids], viewRestored: bool }. */
+function applyStateData(data, opts) {
+  opts = opts || {};
+  var unknown = [];
+  function toSet(list, excludeAllocated) {
+    var set = {};
+    (Array.isArray(list) ? list : []).forEach(function (ref) {
+      var id = ref && typeof ref === "object" ? ref.id : ref;
+      var idx = idToIndex[id];
+      if (idx === undefined) { unknown.push(id); return; }
+      if (kind(idx) === 4 || kind(idx) === 5) return;
+      if (excludeAllocated && state.allocated[idx]) return;
+      set[idx] = true;
     });
-    if (data.attributeChoices && typeof data.attributeChoices === "object") {
-      Object.keys(data.attributeChoices).forEach(function (id) {
-        var idx = idToIndex[id], choice = data.attributeChoices[id];
-        if (idx === undefined) unknown.push(id);
-        else if (isAttributeNode(idx) && validAttr(choice))
-          state.attributeChoices[idx] = choice;
-      });
+    return set;
+  }
+  if (Array.isArray(data.builds)) importBuilds(data.builds, true);
+  var cs = CLASS_STARTS.filter(function (c) { return c.label === data.classStart; })[0];
+  if (cs) state.classStartId = cs.id;
+  state.allocated = toSet(data.allocated, false);
+  state.targets = toSet(data.targets, true);
+  /* Str/Dex/Int choices: from attributeChoices map and/or per-node field */
+  state.attributeChoices = {};
+  (Array.isArray(data.allocated) ? data.allocated : []).forEach(function (ref) {
+    if (ref && typeof ref === "object" && ref.attributeChoice &&
+        idToIndex[ref.id] !== undefined && state.allocated[idToIndex[ref.id]] &&
+        isAttributeNode(idToIndex[ref.id]) && validAttr(ref.attributeChoice))
+      state.attributeChoices[idToIndex[ref.id]] = ref.attributeChoice;
+  });
+  if (data.attributeChoices && typeof data.attributeChoices === "object" &&
+      !Array.isArray(data.attributeChoices)) {
+    Object.keys(data.attributeChoices).forEach(function (id) {
+      var idx = idToIndex[id], choice = data.attributeChoices[id];
+      if (idx === undefined) unknown.push(id);
+      else if (state.allocated[idx] && isAttributeNode(idx) && validAttr(choice))
+        state.attributeChoices[idx] = choice;
+    });
+  }
+  state.pendingAlloc = -1; state.undoStack = []; closeAttrRadial();
+  state.buildId = data.buildId && allBuilds().some(function (bd) {
+    return bd.id === data.buildId; }) ? data.buildId : null;
+  state.intentions = {};
+  (Array.isArray(data.intentions) ? data.intentions : []).forEach(function (id) {
+    if (INTENTIONS.some(function (it) { return it.id === id; }))
+      state.intentions[id] = true;
+  });
+  state.selected = data.selected && typeof data.selected === "object" &&
+    idToIndex[data.selected.id] !== undefined ? idToIndex[data.selected.id] : -1;
+  var viewRestored = false;
+  if (data.ui && typeof data.ui === "object") {
+    if (["alloc", "target", "look"].indexOf(data.ui.mode) >= 0)
+      state.mode = data.ui.mode;
+    if (typeof data.ui.heatOn === "boolean") state.heatOn = data.ui.heatOn;
+    var v = data.ui.view;
+    if (v && typeof v === "object" && isFinite(+v.cx) && isFinite(+v.cy) &&
+        isFinite(+v.scale) && +v.scale > 0) {
+      view.cx = +v.cx; view.cy = +v.cy;
+      view.scale = Math.min(0.6, Math.max(0.008, +v.scale));
+      viewRestored = true;
     }
-    state.pendingAlloc = -1; state.undoStack = [];
+  }
+  if (opts.fromStorage && typeof data.lastAction === "string")
+    state.lastAction = data.lastAction;
+  syncControlsFromState();
+  return { unknown: unknown, viewRestored: viewRestored };
+}
+function importData(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data))
+    throw new Error("JSON não é um objeto.");
+  if (data.schema === "poe2-tree-state/v1" || data.allocated || data.targets) {
+    var info = applyStateData(data);
     state.lastAction = "Estado importado. Confira os Attribute sem escolha " +
       "e o próximo notável da ordem numerada.";
-    state.buildId = data.buildId || null;
-    state.intentions = {};
-    (data.intentions || []).forEach(function (id) { state.intentions[id] = true; });
-    document.querySelectorAll("[data-intention]").forEach(function (cb) {
-      cb.checked = !!state.intentions[cb.dataset.intention];
-    });
-    state.selected = data.selected && idToIndex[data.selected.id] !== undefined
-      ? idToIndex[data.selected.id] : -1;
-    rebuildBuildDropdown();
     refresh();
-    msg("Estado importado: " + Object.keys(state.allocated).length + " alocado(s), " +
+    saveStateNow(); /* import substitutes the state — persist it at once */
+    msg("Estado importado e salvo automaticamente neste navegador: " +
+      Object.keys(state.allocated).length + " alocado(s), " +
       Object.keys(state.targets).length + " alvo(s), " +
       Object.keys(state.attributeChoices).length + " atributo(s) escolhido(s)." +
-      (unknown.length ? " Ids desconhecidos ignorados: " + unknown.join(", ") : ""));
+      (info.unknown.length ? " Ids desconhecidos ignorados: " +
+        info.unknown.join(", ") : ""));
     return;
   }
   var list = data.builds || (data.build ? [data.build] : [data]);
@@ -2107,8 +2320,78 @@ function importData(data) {
   if (!added) throw new Error("Não reconheci build nem estado nesse JSON.");
   state.buildId = list.filter(validBuild)[0].id;
   rebuildBuildDropdown(); refresh();
-  msg(added + " build(s) importada(s) e selecionada no dropdown.");
+  saveStateNow();
+  msg(added + " build(s) importada(s), selecionada no dropdown e salva(s) " +
+      "automaticamente neste navegador.");
 }
+
+/* ── Autosave restore / erase ───────────────────────────────────────────── */
+/* On open: read the saved state, validate and restore it. Any failure
+   (storage blocked, corrupt JSON, wrong schema) leaves the defaults and
+   the tool fully working; the next change overwrites the bad value.
+   Returns the applyStateData info, or null when nothing was restored. */
+function restoreSavedState() {
+  var raw = null;
+  try { raw = window.localStorage.getItem(STORAGE_KEY); }
+  catch (e) {
+    setSaveStatus("Autosave indisponível neste navegador/origem " +
+      "(localStorage bloqueado). A ferramenta funciona na memória; " +
+      "exporte o JSON para guardar o estado.");
+    return null;
+  }
+  if (!raw) {
+    setSaveStatus("Autosave ligado: suas marcações serão salvas " +
+      "automaticamente neste navegador/origem e restauradas ao reabrir. " +
+      "Não sincroniza entre aparelhos.");
+    return null;
+  }
+  var data = null;
+  try { data = JSON.parse(raw); } catch (e) { data = null; }
+  if (!data || typeof data !== "object" || Array.isArray(data) ||
+      data.schema !== "poe2-tree-state/v1") {
+    setSaveStatus("Autosave: o estado salvo estava ilegível e foi ignorado. " +
+      "A ferramenta abriu no padrão e a próxima mudança grava um estado novo " +
+      "neste navegador/origem.");
+    return null;
+  }
+  var info = applyStateData(data, { fromStorage: true });
+  if (!state.lastAction)
+    state.lastAction = "Estado restaurado do autosave deste navegador.";
+  setSaveStatus("Autosave: estado restaurado deste navegador/origem" +
+    (info.unknown.length ? " (" + info.unknown.length +
+      " id(s) desconhecido(s) ignorado(s))" : "") +
+    ". Não sincroniza entre aparelhos.");
+  return info;
+}
+/* Erase the saved state AND reset the tool to defaults. The fingerprint
+   is set to the reset state so the reset's own refresh/pagehide does not
+   immediately recreate the key; autosave resumes on the next change. */
+function eraseSavedState() {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  var removed = true;
+  try { window.localStorage.removeItem(STORAGE_KEY); }
+  catch (e) { removed = false; }
+  state.classStartId = 47175; /* Warrior / Marauder */
+  state.buildId = "shield-wall";
+  state.intentions = {}; state.allocated = {}; state.attributeChoices = {};
+  state.targets = {}; state.pendingAlloc = -1; state.undoStack = [];
+  state.selected = -1; state.mode = "alloc"; state.heatOn = true;
+  state.customBuilds = [];
+  state.lastAction = "Estado salvo apagado e ferramenta resetada ao padrão " +
+    "(Warrior / Marauder + Shield Wall, sem marcações).";
+  closeAttrRadial();
+  syncControlsFromState();
+  fitView();
+  try { lastPersistedFingerprint = JSON.stringify(exportState()); }
+  catch (e) { lastPersistedFingerprint = null; }
+  refresh();
+  setSaveStatus(removed
+    ? "Autosave: estado salvo apagado e ferramenta resetada. O autosave " +
+      "volta a gravar na próxima mudança, só neste navegador/origem."
+    : "Autosave: não consegui apagar o estado salvo (localStorage " +
+      "bloqueado), mas a ferramenta foi resetada nesta sessão.");
+}
+$("btnEraseSaved").addEventListener("click", eraseSavedState);
 $("btnImport").addEventListener("click", function () {
   try { importData(JSON.parse($("importText").value)); }
   catch (e) { msg("Importação falhou: " + e.message, true); }
@@ -2124,8 +2407,17 @@ $("importFile").addEventListener("change", function (e) {
 
 /* ── Boot ───────────────────────────────────────────────────────────────── */
 window.addEventListener("resize", resize);
+/* Restore the autosaved state first (marks, build, class, intentions,
+   imported builds, mode/heat/view); only fall back to the whole-tree view
+   when there is no saved view to return to. */
+var restoredInfo = restoreSavedState();
 resize();
-fitView(); /* abre com a árvore inteira na tela, como na versão salva */
+if (!restoredInfo || !restoredInfo.viewRestored)
+  fitView(); /* abre com a árvore inteira na tela, como na versão salva */
+/* Opening the page is not a change: mark the current state as already
+   persisted so the boot refresh does not create/rewrite the saved key. */
+try { lastPersistedFingerprint = JSON.stringify(exportState()); }
+catch (e) { lastPersistedFingerprint = null; }
 refresh();
 </script>
 </body>
