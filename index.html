@@ -75,52 +75,53 @@ TREE DATA
   noise); the centre has no ring or icon (the export's skills atlas has
   no mastery group icons; the saved version shows none either), only its
   small name fading in with zoom, over the section area.
-  MASTERY SECTION AREAS (strategic pass 2026-12-18, after Joe's photo
-  of the Elemental/Movement region: giant overlapping wedges): group
-  membership is embedded as TREE_NODE_GROUPS (nodes[].group per
-  TREE_NODES index, ~22KB). The approved principle stays — influence
-  disk per member, border = the disks' external tangent (straight
-  tangent segments + circular arcs around the extreme nodes, mock 4;
-  no organic smoothing/bezier, inner disks never drawn) — but the
-  tangent is taken between NEAR pairs of members (≤400 world units),
-  not between the convex hull's distant extremes. The old global hull
-  offset at a fixed radius of 105 claimed every empty wedge between
-  far-apart members (Movement Mastery's chain reaching 813 units west
-  became one huge triangle over its neighbours) and fills stacked.
-  Now the claimed area is the union of the disks plus the tangent
-  corridors between near pairs (centre included as a member point):
-  a chain section reads as a band along its chain, a compact cluster
-  keeps the mock-4 tangent polygon, and a section whose members form
-  disconnected near-pair components becomes SUB-AREAS, one per
-  fragment (435 sections -> 484 fragments, 33 sections split), instead
-  of one giant hull. ADAPTIVE RADIUS per fragment, limited by the
-  distance to the nearest foreign node (coincident pairs <60 ignored):
-  R = clamp(0.33 × dNearestForeign, 44, 74), fragment with at most one
-  real member caps at 54 (median R 67.9, p10 53.8, max 74; was fixed
-  105). NEGATIVE AREA / PARTITION: foreign influence disks are
-  subtracted with the member's disk protected up to the equidistant
-  line, plus a hard 22-unit clearance around every foreign node (a
-  socket 2 units from a centre is never painted over; the centre may
-  then fall just outside its fill — 427 of 435 centres inside, was
-  422), and where two sections meet the frontier is the equidistant
-  line between their member sets, with a 1.5-unit contour shrink so
-  neighbouring fills never overlap and a hairline of neutral ground
-  stays on the frontier; a node shared by two sections sits on that
-  frontier, covered by at most one of them. Enclosed interior pockets
-  containing no node are filled; a hole containing a foreign node is
-  kept. Contours precomputed once by marching squares (24-unit grid;
-  geometry boot ~0.55s in this VM vs ~0.45s for the old hull version),
-  one batched fill+hairline behind heat/connections, bbox-culled per
-  fragment, fading out toward whole-tree zoom (gone at scale ≤ 0.02,
-  full at 0.045); the mastery name draws once per section at the
-  centre, sub-fragments are never labelled. VERIFIED on the embedded
-  data (ring parity + sampled grid, masteryAreaStats in code):
-  0 foreign nodes inside any area, 0 of 1,083,681 sampled points
-  (161,239 covered) inside two sections, every single-claim member
-  inside its section; claimed area before/after: total ~154.7M ->
-  100.7M world units² (-35%), median section ~305.6k -> 203.3k (-33%),
-  largest area ~1.607M -> 781.7k (-51%); Movement Mastery wedge
-  ~395k -> 132.7k band, big Elemental Mastery ~836.9k -> 542.3k.
+  MASTERY SECTION AREAS — THEMATIC INFLUENCE FIELD (pass 3,
+  2026-12-18, Joe's mock 3, replacing the tangent/capsule geometry
+  after his Minion/Self Sacrificing photo: "não existe uma geometria,
+  mas a gente tem que ter áreas temáticas, tipo por zonas de
+  influência"). HONESTY NOTE: section membership is NOT a formal
+  field of the GGG export. Formal fields are group/orbit/centre/
+  connections (embedded as TREE_NODE_GROUPS, nodes[].group per
+  TREE_NODES index, ~22KB); 164 of 435 masteries sit alone in their
+  group, and the export carries no mastery-effect pattern/animation
+  geometry either (the skills atlas has no mastery icon at all — the
+  centre is background art in game). Membership is OUR documented
+  inference (below) and the area is OUR construction: a Gaussian
+  influence field over the section's members,
+    F(p) = sum_i w_i * exp(-d_i^2 / (2 sigma^2)),
+  sigma = 120 world units, weights small 1.0 / notable 2.0 /
+  keystone 3.0 / mastery centre 1.5 (notables irradiate more), area
+  = { F >= 0.60 }. Areas MAY overlap and a node may participate in
+  two areas: no negative area, no equidistant frontier (both were
+  tried and read as broken — pinched bands, zigzag notches). Each
+  section fills separately behind heat/connections so the faint
+  alpha STACKS where areas overlap. Contours precomputed once by
+  marching squares (26-unit grid, directed tracing, simplified +
+  lightly rounded; geometry boot ~1.8s total in this VM including
+  data parse), bbox-culled per section, fading out toward whole-tree
+  zoom (gone at scale <= 0.02, full at 0.045). The zone name is
+  placed at a precomputed max-clearance anchor inside the area
+  (ranked by distance from every icon disc) and hidden at zooms
+  where no anchor is collision-free — never on top of a node;
+  notable labels likewise try below/above/right/left and hide
+  rather than overlap an icon, badge or another label. Node
+  icon/frame diameters are 0.72x the earlier table (small frame
+  85, notable 141 world units) so icons fit the node spacing
+  (median nearest-neighbour 186) instead of swallowing the zones.
+  VERIFIED on the embedded data (ring parity + sampled grid,
+  masteryAreaStats in code): 435 sections -> 471 outer fragments
+  (25 sections split, 9 holes), total claimed area 210.9M world
+  units^2, median section 448.9k, largest 1.513M; every member
+  (2,825/2,825) and every centre inside its own area, whole icon
+  discs included; 0 spikes, 0 self-intersections, 8 zigzag vertices
+  (turn >55deg on a <40-unit edge) across all rings; overlap is
+  measured, not forbidden: 5,147 of 78,418 sampled covered points
+  (step 50, 6.6%) lie in two or more areas and 137 foreign nodes
+  sit inside some other section's area. Minion Mastery (Self
+  Sacrificing) area 131.8k -> 391.9k and Movement Mastery 128.7k ->
+  375.7k vs the tangent spec: the thematic field deliberately
+  claims the influence zone, not the minimal capsule. Same numeric
+  spec as the saved version.
   Members come first from the official groups (the mastery's group
   plus its notables' groups; Attribute/jewel/keystone/class-start
   excluded, capped 950 units from the centre). But the export's groups
@@ -216,8 +217,8 @@ TREE DATA
   ascendancy to none (builds/state may select one explicitly).
   Mastery zones are untouched by all of this: the section builder and
   spatial grid run on the main tree only (MAIN_NODE_COUNT), and the
-  approved geometry (near-pair tangents <=400, radius
-  clamp(0.33*dNearestForeign, 44, 74), 484 fragments) is the reference
+  approved geometry (Gaussian influence field, sigma 120, threshold
+  0.60, weights 1.0/2.0/3.0/1.5, 471 fragments) is the reference
   the saved version converges to.
   To refresh after a patch: re-download data.json AND the three atlas
   WebPs + frame maps from that repo (same commit), rebuild
@@ -981,8 +982,8 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     nó num reino nunca apaga marcações do outro e marcações de ascendências não selecionadas
     ficam guardadas, escondidas. Trocar de classe volta a ascendência para nenhuma (build/estado
     podem selecionar uma explicitamente). As zonas de mastery não mudaram: o construtor de
-    seções e a grade espacial rodam só na árvore principal e a geometria aprovada (tangente
-    entre pares próximos ≤400, raio <code>clamp(0,33×dEstrangeiro, 44, 74)</code>, 484
+    seções e a grade espacial rodam só na árvore principal e a geometria aprovada (campo de
+    influência gaussiano, σ 120, limiar 0,60, pesos 1,0/2,0/3,0/1,5, 471
     fragmentos) é a referência para a versão salva convergir.</p>
     <p><strong>Nomes por classe (overrides) — análise do “bug dos nomes”.</strong> Os nomes da
     fonte estão corretos <em>e</em> os nomes base estão corretos: são camadas diferentes do mesmo
@@ -1106,49 +1107,47 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     traçam exatamente a mesma geometria, e o culling usa o bbox do arco.
     <strong>Mastery:</strong> os 435 anéis tênues de centro de cluster saíram
     (liam como ruído); o centro não tem anel, só o nome pequeno com fade por zoom.
-    No lugar, cada uma das 435 seções é uma <strong>área tênue ao redor das skills
-    da seção</strong> — e, depois da passada estratégica de 18/12/2026 (a foto da
-    região Elemental/Movement mostrou cunhas enormes se sobrepondo), a geometria é
-    esta: o princípio aprovado continua (disco de influência por membro, borda =
-    tangente externa dos discos, retas tangentes + arcos ao redor dos nós extremos,
-    mock 4, sem suavização orgânica/bezier e sem desenhar os discos internos), mas a
-    tangente é tomada entre <strong>pares próximos</strong> de membros (≤400 unidades),
-    não entre os extremos distantes do hull convexo. O hull global antigo, com raio
-    fixo de 105, reivindicava toda cunha vazia entre membros longe um do outro — a
-    cadeia do Movement Mastery, que se estica 813 unidades para oeste, virava um
-    triângulo gigante por cima dos vizinhos, e os preenchimentos empilhavam. Agora a
-    área é a união dos discos com os corredores tangentes entre pares próximos (o
-    centro entra como ponto membro): seção em cadeia vira uma banda ao longo da
-    cadeia, cluster compacto mantém o polígono tangente do mock 4, e seção cujos
-    membros formam componentes desconectados vira <strong>sub-áreas</strong>, uma por
-    fragmento (435 seções → 484 fragmentos, 33 seções divididas), em vez de um hull
-    gigante único. O <strong>raio é adaptativo</strong> por fragmento, limitado pela
-    distância ao nó estrangeiro mais próximo (pares coincidentes &lt;60 ignorados):
-    R = clamp(0,33 × dEstrangeiro, 44, 74), fragmento com no máximo um membro real
-    teto 54 — mediana 67,9, p10 53,8, máximo 74 (era 105 fixo). <strong>Área
-    negativa e partição:</strong> a área não invade nós estrangeiros nem outras
-    seções e nenhum preenchimento fica sobre outro — discos estrangeiros são
-    subtraídos com o disco do próprio membro protegido até a linha de equidistância,
-    mais uma folga dura de 22 unidades ao redor de todo nó estrangeiro (um socket a
-    2 unidades do centro nunca é pintado por cima; o centro pode então cair logo
-    fora do próprio preenchimento — 427 dos 435 centros dentro, era 422), e onde
-    duas seções se encontram a fronteira é a linha equidistante entre os conjuntos
-    de membros, com encolhimento de 1,5 unidade do contorno para os preenchimentos
-    nunca se sobreporem e sobrar um fio de terra neutra na fronteira; nó
-    compartilhado por duas seções senta nessa fronteira, coberto por no máximo uma
-    delas. Bolsões internos fechados sem nenhum nó dentro são preenchidos; buraco
-    com nó estrangeiro dentro é mantido. Contornos pré-computados uma vez por
-    marching squares (grade de 24 unidades; boot da geometria ~0,55s nesta VM contra
-    ~0,45s da versão hull), um único path atrás do calor/conexões, culling por bbox
-    de fragmento, fade ao afastar para a árvore inteira (some em scale ≤ 0,02, cheia
-    em 0,045); o nome da mastery aparece <strong>uma vez por seção</strong>, no
-    centro — sub-fragmento nunca ganha nome. Verificado nos dados embutidos
-    (<code>masteryAreaStats</code> no código): <strong>0 nós estrangeiros</strong>
-    dentro de qualquer área, <strong>0 de 1.083.681 pontos amostrados</strong>
-    (161.239 cobertos) dentro de duas seções, todo membro de reivindicação única
-    dentro da sua seção; área reivindicada antes/depois: total ~154,7M → 100,7M
-    unidades² (−35%), seção mediana ~305,6k → 203,3k (−33%), maior área ~1,607M →
-    781,7k (−51%); a cunha do Movement Mastery ~395k → banda de 132,7k, o Elemental
+    No lugar, cada uma das 435 seções é uma <strong>área temática de
+    influência</strong> (passada 3 de 18/12/2026, mock 3 do Joe, substituindo a
+    geometria de tangente/cápsula depois da foto do Minion/Self Sacrificing: "não
+    existe uma geometria, mas a gente tem que ter áreas temáticas, tipo por zonas de
+    influência"). <strong>Nota de honestidade:</strong> filiação de seção
+    <strong>não é campo formal</strong> do export da GGG. Os campos formais são
+    grupo/órbita/centro/conexões (<code>TREE_NODE_GROUPS</code>); 164 das 435
+    masteries estão sozinhas no grupo, e o export também não traz geometria de
+    mastery effect pattern/animation (o atlas de skills nem tem ícone de mastery — o
+    centro é arte de fundo no jogo). A filiação é <strong>inferência nossa
+    documentada</strong> (abaixo) e a área é <strong>construção nossa</strong>: um
+    campo de influência gaussiano sobre os membros da seção,
+    F(p) = Σ wᵢ·exp(−dᵢ²/(2σ²)), σ = 120 unidades, pesos pequeno 1,0 / notável 2,0 /
+    keystone 3,0 / centro da mastery 1,5 (notável irradia mais), área = { F ≥ 0,60 }.
+    Áreas <strong>podem se sobrepor</strong> e um nó pode participar de duas: sem
+    área negativa, sem fronteira equidistante (os dois foram tentados e liam como
+    quebrados — banda pinçada, entalhe em zigue-zague). Cada seção preenche
+    separadamente atrás do calor/conexões, então o alpha tênue <strong>soma</strong>
+    onde as áreas se sobrepõem. Contornos pré-computados uma vez por marching
+    squares (grade de 26 unidades, traçado dirigido, simplificado e levemente
+    arredondado; boot da geometria ~1,8s nesta VM incluindo o parse dos dados),
+    culling por bbox da seção, fade ao afastar para a árvore inteira (some em
+    scale ≤ 0,02, cheia em 0,045). O <strong>nome da zona</strong> vai numa âncora
+    pré-computada de maior folga dentro da área (ordenada pela distância a todo
+    disco de ícone) e <strong>some</strong> nos zooms em que nenhuma âncora está
+    livre de colisão — nunca em cima de nó; label de notável também tenta
+    baixo/cima/direita/esquerda e some em vez de sobrepor ícone, badge ou outro
+    label. Diâmetros de ícone/moldura são 0,72× a tabela anterior (moldura pequena
+    85, notável 141 unidades) para caber no espaçamento dos nós (vizinho mais
+    próximo mediano 186) em vez de engolir as zonas. Verificado nos dados embutidos
+    (<code>masteryAreaStats</code> no código): 435 seções → 471 fragmentos externos
+    (25 seções divididas, 9 buracos), área total reivindicada 210,9M unidades²,
+    seção mediana 448,9k, maior 1,513M; todo membro (2.825/2.825) e todo centro
+    dentro da própria área, disco do ícone inteiro incluído; 0 espículas, 0
+    auto-interseções, 8 vértices em zigue-zague em todos os anéis; sobreposição é
+    medida, não proibida: 5.147 de 78.418 pontos amostrados cobertos (passo 50,
+    6,6%) estão em duas ou mais áreas e 137 nós estrangeiros sentam dentro da área
+    de outra seção. Minion Mastery (Self Sacrificing) 131,8k → 391,9k e Movement
+    Mastery 128,7k → 375,7k contra a spec da tangente: o campo temático reivindica
+    a zona de influência, não a cápsula mínima. Mesma spec numérica da versão
+    salva.
     Mastery grande ~836,9k → 542,3k. Os membros vêm primeiro dos grupos oficiais
     (<code>TREE_NODE_GROUPS</code>: grupo da mastery + grupos dos notáveis dela,
     sem Attribute/jewel/keystone/início, teto de 950 unidades do centro) — mas os
@@ -2138,79 +2137,32 @@ for (i = 0; i < TREE_EDGES.length; i++) {
   drawEdges.push([ea, eb, ecx, ecy]);
   drawEdgeBBox.push(bMinX, bMinY, bMaxX, bMaxY);
 }
-/* ── Mastery section areas ────────────────────────────────────────────────
+/* ── Mastery section areas: thematic influence field ─────────────────────
    Subtle area around each mastery section's skills, drawn behind
-   heat/connections; the centre itself has no ring, only its small name
-   with zoom, once per section on the fragment that holds the centre —
-   sub-fragments are never labelled.
-   STRATEGIC PASS (2026-12-18, after the Elemental/Movement photo:
-   giant overlapping wedges). The approved principle stays — every
-   member node carries an influence disk and the border is the disks'
-   external tangent: straight tangent segments joined by circular arcs
-   around the extreme nodes, inner disks never drawn, no organic
-   smoothing/bezier — but the tangent is taken between NEAR pairs of
-   members (≤ MASTERY_LINK = 400 world units), not between the convex
-   hull's distant extremes. The old global hull offset (fixed radius
-   105) claimed every empty wedge between far-apart members: Movement
-   Mastery's chain stretching 813 units west became one huge triangle
-   invading its neighbours, and fills stacked on top of each other.
-   Now the claimed area is the union of the influence disks plus the
-   tangent corridors between near member pairs (centre included as a
-   member point), so a chain section reads as a band along its chain
-   and a compact cluster keeps the mock-4 tangent polygon. A section
-   whose members fall into disconnected near-pair components becomes
-   SUB-AREAS, one per fragment, instead of one giant hull.
-   ADAPTIVE RADIUS: each fragment's disk radius is limited by the
-   distance from its members to the nearest foreign node (coincident
-   pairs < 60 units ignored — those are handled by the notch below,
-   they must not shrink the whole zone):
-     R = clamp(0.33 × dNearestForeign, 44, 74),
-   and a fragment with at most one real member caps at 54, so a lone
-   outlying node gets a modest island, not a territory. Dense
-   neighbourhoods claim less; sparse ones claim up to the 74 cap
-   (was a fixed 105 everywhere).
-   NEGATIVE AREA / PARTITION: the area must not invade foreign nodes
-   or other sections, and no fill ever stacks on another fill. The
-   fragment's implicit field is
-     max( dist(p, near-pair spines) − R,
-          min( R − dist(p, foreign),
-               max(dist(p, members) − R,
-                   dist(p, members) − dist(p, foreign)) ),
-          dist(p, members) − dist(p, neighbouring sections' members),
-          22 − dist(p, foreign) )
-   i.e. foreign influence disks are subtracted with the member's own
-   disk protected up to the equidistant line, plus a hard 22-unit
-   clearance around every foreign node so even a socket sitting
-   2 units from a mastery centre is never painted over (the centre
-   may then fall just outside its own fill — foreign exclusion wins;
-   the name still draws once at the centre), and where two sections
-   meet the frontier is the equidistant
-   line between their member sets — a wedge never crosses a neighbour,
-   the border cedes to the shared frontier, and a node shared by two
-   sections is covered by exactly one of them (per-section epsilon
-   bias). The contour is precomputed ONCE here by marching squares
-   (24-unit grid, linear interpolation: straight tangents/bisectors
-   stay straight, arcs land within ~1 unit) and simplified; a frame
-   only traces the stored rings — no per-frame geometry cost.
-   Interior pockets enclosed by the corridors but containing no node
-   are filled (their hole ring is dropped); a hole that contains a
-   foreign node is kept and oriented against the outer ring, so the
-   nonzero fill cuts it out. Verified on the embedded data in
-   masteryAreaStats below (foreign nodes inside any area, sampled
-   overlap, areas before/after are recorded in the handoff docs).
-   Members come first from the official groups (TREE_NODE_GROUPS: the
-   mastery's group plus its notables' groups; Attribute/jewel/keystone/
-   class-start travel excluded, capped at 950 world units from the centre
-   so a huge shared orbit group can't swallow the map). But the export's
-   groups are geometric orbit groups, not sections: 164 of the 435
-   masteries sit alone in their group and many clusters are split into
-   singleton groups. When the group is fragmented that way (173 sections),
-   the section is completed by walking the graph branch from the
-   mastery's notables through small nodes (depth ≤ 6, same 950 cap,
-   stopping at Attribute/keystone/jewel boundaries and not expanding
-   through other notables). Same criterion as the saved version. */
-var MASTERY_LINK = 400; /* near-pair tangent span, world units */
-var MASTERY_R_MAX = 74, MASTERY_R_MIN = 44, MASTERY_R_SINGLE = 54;
+   heat/connections; the centre itself has no ring or icon. The zone
+   name is placed at a precomputed max-clearance anchor inside the
+   area (see buildMasteryAreas) and hidden when no anchor is
+   collision-free at the current zoom — never on top of a node.
+/* Thematic influence-field spec (2026-12-18 pass 3, Joe's mock 3;
+   identical numbers in the saved version). There is no formal section
+   geometry in the GGG export (formal fields are group/orbit/centre/
+   connections; 164 masteries sit alone in their group, and the export
+   carries no mastery-effect pattern/animation geometry — the skills
+   atlas has no mastery icon at all). Membership below is OUR inference
+   and the area is OUR construction: a Gaussian influence field over
+   the section's members,
+     F(p) = sum_i w_i * exp(-d_i^2 / (2 sigma^2)),
+   sigma = 120 world units, weights small 1.0 / notable 2.0 /
+   keystone 3.0 / mastery centre 1.5, area = { F >= 0.60 }.
+   Areas MAY overlap and a node may belong to two areas: no negative
+   area, no equidistant frontier. Fill alpha stacks where areas
+   overlap. Contour precomputed once by marching squares (24-unit
+   grid, directed tracing), simplified and lightly rounded; a frame
+   only traces stored rings. Calibrated on the whole tree: every
+   member's whole icon disc inside its area, fragments/area/overlap
+   measured in masteryAreaStats + handoff docs. */
+var MASTERY_SIGMA = 120, MASTERY_THRESHOLD = 0.60;
+var MASTERY_W = { small: 1.0, notable: 2.0, keystone: 3.0, centre: 1.5 };
 function buildMasterySections() {
   /* Main tree only: ascendancy nodes (appended after MAIN_NODE_COUNT)
      must never enter a section, a foreign-node lookup or the spatial
@@ -2322,6 +2274,77 @@ function simplifyRing(ring, tol) {
     if (keep[k2]) flat.push(pts[k2][0], pts[k2][1]);
   return flat;
 }
+/* Round a contour ring (array of [x, y]) inside the clearance slack:
+   subdivide edges longer than 44, two Chaikin corner cuts (max move
+   ~11 units, inside the 22-unit foreign clearance), chamfer any
+   remaining convex spike (turn > 125 deg) at min(34, 45% of the
+   shorter edge), then simplify at 1.0. Returns a flat ring. This is
+   what removes the zigzag/notch staircase where the equidistant
+   frontier switches nearest pairs, and rounds the capsule ends. */
+function roundRing(flatRing) {
+  var ring = [], ri2;
+  for (ri2 = 0; ri2 < flatRing.length; ri2 += 2)
+    ring.push([flatRing[ri2], flatRing[ri2 + 1]]);
+  /* narrow sliver rings fold under Chaikin: width from area/perimeter
+     decides 0, 1 or 2 iterations */
+  var rArea = 0, rPer = 0, ri3;
+  for (ri3 = 0; ri3 < ring.length; ri3++) {
+    var ra = ring[ri3], rb = ring[(ri3 + 1) % ring.length];
+    rArea += ra[0] * rb[1] - rb[0] * ra[1];
+    rPer += Math.hypot(rb[0] - ra[0], rb[1] - ra[1]);
+  }
+  var rWidth = rPer ? Math.abs(rArea) / rPer : 0;
+  if (rWidth < 22) return flatRing;
+  var chaikinIters = rWidth < 38 ? 1 : 2;
+  var pts = [], i, a, b, d, k, t;
+  for (i = 0; i < ring.length; i++) {
+    a = ring[i]; b = ring[(i + 1) % ring.length];
+    pts.push(a);
+    d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    k = Math.floor(d / 44);
+    for (t = 1; t <= k; t++)
+      pts.push([a[0] + (b[0] - a[0]) * t / (k + 1),
+                a[1] + (b[1] - a[1]) * t / (k + 1)]);
+  }
+  for (var iter = 0; iter < chaikinIters; iter++) {
+    var out = [];
+    for (i = 0; i < pts.length; i++) {
+      a = pts[i]; b = pts[(i + 1) % pts.length];
+      out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]);
+      out.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+    }
+    pts = out;
+  }
+  var signed = 0;
+  for (i = 0; i < pts.length; i++) {
+    b = pts[(i + 1) % pts.length];
+    signed += pts[i][0] * b[1] - b[0] * pts[i][1];
+  }
+  for (var pass = 0; pass < 3; pass++) {
+    var cut = [], changed = false;
+    for (i = 0; i < pts.length; i++) {
+      var p0 = pts[(i + pts.length - 1) % pts.length], p1 = pts[i],
+          p2 = pts[(i + 1) % pts.length];
+      var v1x = p1[0] - p0[0], v1y = p1[1] - p0[1];
+      var v2x = p2[0] - p1[0], v2y = p2[1] - p1[1];
+      var l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
+      var cross = v1x * v2y - v1y * v2x;
+      var convex = (cross > 0) === (signed > 0);
+      var cosang = (l1 && l2)
+        ? (v1x * v2x + v1y * v2y) / (l1 * l2) : 1;
+      if (convex && cosang < -0.574 && l1 > 4 && l2 > 4) {
+        var c1 = Math.min(34, 0.45 * l1) / l1;
+        var c2 = Math.min(34, 0.45 * l2) / l2;
+        cut.push([p1[0] - v1x * c1, p1[1] - v1y * c1]);
+        cut.push([p1[0] + v2x * c2, p1[1] + v2y * c2]);
+        changed = true;
+      } else cut.push(p1);
+    }
+    pts = cut;
+    if (!changed) break;
+  }
+  return simplifyRing(pts, 1.0);
+}
 function pointInRing(px, py, ring) { /* flat ring, ray cast */
   var inside = false, n = ring.length / 2;
   for (var a = 0, b = n - 1; a < n; b = a++) {
@@ -2337,237 +2360,52 @@ var masteryAreaStats = { sections: 0, fragments: 0, splitSections: 0,
                          medianRadius: 0, holesDropped: 0, holesKept: 0,
                          totalArea: 0, maxFragmentArea: 0 };
 function buildMasteryAreas() {
-  var secs = masterySections, si, sj, fi;
-  var allFragments = [];
-  /* Pass 1: near-pair components (sub-areas) + adaptive radius. */
-  for (si = 0; si < secs.length; si++) {
-    var sec = secs[si], idx = sec.memberIdx;
-    var memberSet = {};
-    idx.forEach(function (id) { memberSet[id] = true; });
-    var parent = {};
-    idx.forEach(function (id) { parent[id] = id; });
-    function findRoot(a) {
-      while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; }
-      return a;
-    }
-    var pairs = [];
-    for (var a2 = 0; a2 < idx.length; a2++)
-      for (var b2 = a2 + 1; b2 < idx.length; b2++) {
-        var ia = idx[a2], ib = idx[b2];
-        if (Math.hypot(nodeX[ia] - nodeX[ib],
-                       nodeY[ia] - nodeY[ib]) <= MASTERY_LINK) {
-          pairs.push([ia, ib]);
-          parent[findRoot(ia)] = findRoot(ib);
-        }
-      }
-    /* nearest foreign node per member (coincident < 60 ignored) */
-    var nearForeign = {};
-    idx.forEach(function (id) {
-      var best = Infinity;
-      /* search ±500: radius already caps at dNear ≥ 224, so a wider
-         search could not change it */
-      var cand = nodesNearBBox(nodeX[id], nodeY[id],
-                               nodeX[id], nodeY[id], 500);
-      for (var ci = 0; ci < cand.length; ci++) {
-        var f = cand[ci];
-        if (memberSet[f]) continue;
-        var d = Math.hypot(nodeX[id] - nodeX[f], nodeY[id] - nodeY[f]);
-        if (d >= 60 && d < best) best = d;
-      }
-      nearForeign[id] = best;
-    });
-    var comps = {}, compOrder = [];
-    idx.forEach(function (id) {
-      var root = findRoot(id);
-      if (!comps[root]) { comps[root] = []; compOrder.push(root); }
-      comps[root].push(id);
-    });
-    if (compOrder.length > 1) masteryAreaStats.splitSections++;
-    compOrder.forEach(function (root) {
-      var comp = comps[root], compSet = {};
-      comp.forEach(function (id) { compSet[id] = true; });
-      var segs = pairs.filter(function (p) { return compSet[p[0]]; });
-      var dNear = Infinity, realMembers = 0;
-      comp.forEach(function (id) {
-        if (nearForeign[id] < dNear) dNear = nearForeign[id];
-        if (id !== sec.centre) realMembers++;
-      });
-      var radius = Math.max(MASTERY_R_MIN,
-                            Math.min(MASTERY_R_MAX, 0.33 * dNear));
-      if (realMembers <= 1) radius = Math.min(radius, MASTERY_R_SINGLE);
-      var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-      comp.forEach(function (id) {
-        if (nodeX[id] < minX) minX = nodeX[id];
-        if (nodeX[id] > maxX) maxX = nodeX[id];
-        if (nodeY[id] < minY) minY = nodeY[id];
-        if (nodeY[id] > maxY) maxY = nodeY[id];
-      });
-      var frag = { sec: si, centre: sec.centre, nodes: comp, segs: segs,
-                   radius: radius, main: !!compSet[sec.centre], rings: null,
-                   bbox: [minX - radius, minY - radius,
-                          maxX + radius, maxY + radius] };
-      sec.fragments.push(frag);
-      allFragments.push(frag);
-    });
-  }
-  masteryAreaStats.sections = secs.length;
-  masteryAreaStats.fragments = allFragments.length;
-  var radii = allFragments.map(function (f) { return f.radius; })
-                          .sort(function (x, y) { return x - y; });
-  masteryAreaStats.medianRadius = radii[Math.floor(radii.length / 2)];
-  /* Pass 2: contour of each fragment's implicit field. */
-  var STEP = 24;
+  var secs = masterySections, si;
+  var STEP = 26, MARGIN = 380;
   var TABLE = { 1: [[3, 0]], 2: [[0, 1]], 3: [[3, 1]], 4: [[1, 2]],
                 6: [[0, 2]], 7: [[3, 2]], 8: [[2, 3]], 9: [[0, 2]],
                 11: [[1, 2]], 12: [[1, 3]], 13: [[0, 1]], 14: [[3, 0]] };
-  for (fi = 0; fi < allFragments.length; fi++) {
-    var frag2 = allFragments[fi];
-    var sec2 = secs[frag2.sec], bb = frag2.bbox, R = frag2.radius;
-    var memberSet2 = {};
-    sec2.memberIdx.forEach(function (id) { memberSet2[id] = true; });
-    function flatTyped(ids) {
-      var flat = new Float64Array(ids.length * 2);
-      for (var q = 0; q < ids.length; q++) {
-        flat[q * 2] = nodeX[ids[q]]; flat[q * 2 + 1] = nodeY[ids[q]];
-      }
-      return flat;
-    }
-    var mpts = flatTyped(sec2.memberIdx.filter(function (id) {
-      return nodeX[id] >= bb[0] - 160 && nodeX[id] <= bb[2] + 160 &&
-             nodeY[id] >= bb[1] - 160 && nodeY[id] <= bb[3] + 160;
-    }));
-    var foreignIds = nodesNearBBox(bb[0], bb[1], bb[2], bb[3], 250)
-      .filter(function (id) {
-        return !memberSet2[id] &&
-          nodeX[id] >= bb[0] - 250 && nodeX[id] <= bb[2] + 250 &&
-          nodeY[id] >= bb[1] - 250 && nodeY[id] <= bb[3] + 250;
-      });
-    var fpts = flatTyped(foreignIds);
-    /* neighbouring sections: any fragment whose bbox comes within 60 */
-    var otherSecs = {};
-    for (var oj = 0; oj < allFragments.length; oj++) {
-      var og = allFragments[oj];
-      if (og.sec === frag2.sec) continue;
-      var ob = og.bbox;
-      if (ob[2] < bb[0] - 60 || ob[0] > bb[2] + 60 ||
-          ob[3] < bb[1] - 60 || ob[1] > bb[3] + 60) continue;
-      otherSecs[og.sec] = true;
-    }
-    var otherSet = {}, otherIds = [];
-    Object.keys(otherSecs).forEach(function (key) {
-      secs[key].memberIdx.forEach(function (id) {
-        if (!otherSet[id] &&
-            nodeX[id] >= bb[0] - 260 && nodeX[id] <= bb[2] + 260 &&
-            nodeY[id] >= bb[1] - 260 && nodeY[id] <= bb[3] + 260) {
-          otherSet[id] = true; otherIds.push(id);
-        }
-      });
+  var FRAME_R = { 0: 42.5, 1: 70.5, 2: 101.5, 3: 64, 4: 0, 5: 86.5, 6: 75.5 };
+  var inv2s2 = 1 / (2 * MASTERY_SIGMA * MASTERY_SIGMA);
+  var cutoff2 = 9 * MASTERY_SIGMA * MASTERY_SIGMA;
+  for (si = 0; si < secs.length; si++) {
+    var sec = secs[si], mem = sec.memberIdx;
+    var mx = [], my = [], mw = [];
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    mem.forEach(function (id) {
+      mx.push(nodeX[id]); my.push(nodeY[id]);
+      mw.push(id === sec.centre ? MASTERY_W.centre
+              : nodeKind[id] === 1 ? MASTERY_W.notable
+              : nodeKind[id] === 2 ? MASTERY_W.keystone
+              : MASTERY_W.small);
+      if (nodeX[id] < minX) minX = nodeX[id];
+      if (nodeX[id] > maxX) maxX = nodeX[id];
+      if (nodeY[id] < minY) minY = nodeY[id];
+      if (nodeY[id] > maxY) maxY = nodeY[id];
     });
-    var opts = flatTyped(otherIds);
-    /* spine segments, flat with direction + reject bbox (cap R+34:
-       beyond that the field value cannot affect the contour), bucketed
-       by 128-unit cells so a grid point only tests segments whose
-       expanded bbox covers its cell */
-    var cap = R + 34, spineList = [];
-    frag2.segs.forEach(function (p) {
-      var x1 = nodeX[p[0]], y1 = nodeY[p[0]];
-      var vx = nodeX[p[1]] - x1, vy = nodeY[p[1]] - y1;
-      spineList.push(x1, y1, vx, vy, vx * vx + vy * vy,
-                 Math.min(x1, x1 + vx) - cap, Math.min(y1, y1 + vy) - cap,
-                 Math.max(x1, x1 + vx) + cap, Math.max(y1, y1 + vy) + cap);
-    });
-    var spine = new Float64Array(spineList);
-    var fragPts = flatTyped(frag2.nodes);
-    var spineBuckets = new Map();
-    for (var sb = 0; sb < spine.length; sb += 9) {
-      var sgx0 = Math.floor(spine[sb + 5] / 128),
-          sgx1 = Math.floor(spine[sb + 7] / 128),
-          sgy0 = Math.floor(spine[sb + 6] / 128),
-          sgy1 = Math.floor(spine[sb + 8] / 128);
-      for (var sgx = sgx0; sgx <= sgx1; sgx++)
-        for (var sgy = sgy0; sgy <= sgy1; sgy++) {
-          var skey = (sgx + 128) * 256 + (sgy + 128);
-          var sbucket = spineBuckets.get(skey);
-          if (!sbucket) { sbucket = []; spineBuckets.set(skey, sbucket); }
-          sbucket.push(sb);
-        }
-    }
-    var x0 = bb[0] - STEP, y0 = bb[1] - STEP;
-    var nx = Math.floor((bb[2] + STEP - x0) / STEP) + 1;
-    var ny = Math.floor((bb[3] + STEP - y0) / STEP) + 1;
+    var x0 = minX - MARGIN, y0 = minY - MARGIN;
+    var nx = Math.floor((maxX + MARGIN - x0) / STEP) + 1;
+    var ny = Math.floor((maxY + MARGIN - y0) / STEP) + 1;
     var g = new Float32Array(nx * ny);
-    var rowM = [], rowF = [], rowO = [];
-    function rowFilter(flat, py, out) {
-      out.length = 0;
-      for (var q = 0; q < flat.length; q += 2) {
-        var dy = flat[q + 1] - py;
-        if (dy <= 320 && dy >= -320) out.push(flat[q], flat[q + 1]);
-      }
-      return out;
-    }
-    function minRowDist(px, py, flat) {
-      var best = Infinity;
-      for (var q = 0; q < flat.length; q += 2) {
-        var dx = px - flat[q];
-        if (dx > 320 || dx < -320) continue;
-        var dy = py - flat[q + 1];
-        var d2 = dx * dx + dy * dy;
-        if (d2 < best) best = d2;
-      }
-      return Math.sqrt(best);
-    }
-    for (var j = 0; j < ny; j++) {
-      var py = y0 + j * STEP;
-      rowFilter(mpts, py, rowM);
-      rowFilter(fpts, py, rowF);
-      rowFilter(opts, py, rowO);
-      for (var i2 = 0; i2 < nx; i2++) {
-        var px = x0 + i2 * STEP;
-        var dspSq = Infinity, q2;
-        if (spine.length) {
-          var bucket = spineBuckets.get(
-            (Math.floor(px / 128) + 128) * 256 +
-            (Math.floor(py / 128) + 128));
-          if (bucket) for (var bq = 0; bq < bucket.length; bq++) {
-            q2 = bucket[bq];
-            if (px < spine[q2 + 5] || px > spine[q2 + 7] ||
-                py < spine[q2 + 6] || py > spine[q2 + 8]) continue;
-            var t = spine[q2 + 4] > 0
-              ? ((px - spine[q2]) * spine[q2 + 2] +
-                 (py - spine[q2 + 1]) * spine[q2 + 3]) / spine[q2 + 4] : 0;
-            t = t < 0 ? 0 : t > 1 ? 1 : t;
-            var sdx = px - (spine[q2] + t * spine[q2 + 2]);
-            var sdy = py - (spine[q2 + 1] + t * spine[q2 + 3]);
-            var sd2 = sdx * sdx + sdy * sdy;
-            if (sd2 < dspSq) dspSq = sd2;
-          }
-        } else {
-          for (q2 = 0; q2 < fragPts.length; q2 += 2) {
-            var pdx = px - fragPts[q2], pdy = py - fragPts[q2 + 1];
-            var pd2 = pdx * pdx + pdy * pdy;
-            if (pd2 < dspSq) dspSq = pd2;
-          }
+    for (var gi = 0; gi < g.length; gi++) g[gi] = MASTERY_THRESHOLD;
+    /* splat each member's Gaussian over its 3-sigma neighbourhood */
+    var reach = 3 * MASTERY_SIGMA;
+    for (var q = 0; q < mx.length; q++) {
+      var gx0 = Math.max(0, Math.floor((mx[q] - reach - x0) / STEP));
+      var gx1 = Math.min(nx - 1, Math.ceil((mx[q] + reach - x0) / STEP));
+      var gy0 = Math.max(0, Math.floor((my[q] - reach - y0) / STEP));
+      var gy1 = Math.min(ny - 1, Math.ceil((my[q] + reach - y0) / STEP));
+      for (var j = gy0; j <= gy1; j++) {
+        var py = y0 + j * STEP, dy = py - my[q];
+        for (var i2 = gx0; i2 <= gx1; i2++) {
+          var dx = x0 + i2 * STEP - mx[q], d2 = dx * dx + dy * dy;
+          if (d2 < cutoff2)
+            g[j * nx + i2] -= mw[q] * Math.exp(-d2 * inv2s2);
         }
-        var dsp = Math.sqrt(dspSq);
-        var val;
-        if (dsp > cap) {
-          val = 34; /* far outside; cannot touch the contour */
-        } else {
-          var dm = minRowDist(px, py, rowM);
-          var df = rowF.length ? minRowDist(px, py, rowF) : Infinity;
-          var diskTerm = Math.min(R - df,
-                                  Math.max(dm - R, dm - df));
-          val = Math.max(dsp - R, diskTerm, 22 - df);
-          if (rowO.length)
-            val = Math.max(val, dm - minRowDist(px, py, rowO));
-        }
-        /* +1.5 shrink: neighbouring contours, interpolated on
-           different grids, then never overlap — a hairline of neutral
-           ground stays on every shared frontier */
-        g[j * nx + i2] = val + 1.5 + frag2.sec * 0.001;
       }
     }
-    /* marching squares: contour segments, then stitch into rings */
+    var j, i2;
+    /* marching squares, segments oriented interior-left */
     var segs2 = [];
     function edgePoint(ax, ay, va, bx, by, vb) {
       var t = va !== vb ? va / (va - vb) : 0.5;
@@ -2594,48 +2432,62 @@ function buildMasteryAreas() {
           else
             pairs2 = code === 5 ? [[0, 1], [2, 3]] : [[3, 0], [1, 2]];
         } else pairs2 = TABLE[code];
-        for (var pi = 0; pi < pairs2.length; pi++)
-          segs2.push([e[pairs2[pi][0]], e[pairs2[pi][1]]]);
+        var inCx = 0, inCy = 0, inN = 0;
+        if (code & 1) { inCx += cx0; inCy += cy0; inN++; }
+        if (code & 2) { inCx += cx1; inCy += cy0; inN++; }
+        if (code & 4) { inCx += cx1; inCy += cy1; inN++; }
+        if (code & 8) { inCx += cx0; inCy += cy1; inN++; }
+        inCx /= inN; inCy /= inN;
+        for (var pi = 0; pi < pairs2.length; pi++) {
+          var pa = e[pairs2[pi][0]], pb = e[pairs2[pi][1]];
+          var cross2 = (pb[0] - pa[0]) * (inCy - (pa[1] + pb[1]) / 2) -
+                       (pb[1] - pa[1]) * (inCx - (pa[0] + pb[0]) / 2);
+          segs2.push(cross2 >= 0 ? [pa, pb] : [pb, pa]);
+        }
       }
     }
     function segKey(p) {
       return Math.round(p[0] * 1000) + "," + Math.round(p[1] * 1000);
     }
-    var adjSeg = {};
+    var outSeg = {};
     segs2.forEach(function (s, idx2) {
-      [segKey(s[0]), segKey(s[1])].forEach(function (k) {
-        (adjSeg[k] || (adjSeg[k] = [])).push(idx2);
-      });
+      var k = segKey(s[0]);
+      (outSeg[k] || (outSeg[k] = [])).push(idx2);
     });
     var usedSeg = new Uint8Array(segs2.length), rings = [];
     for (var s0 = 0; s0 < segs2.length; s0++) {
       if (usedSeg[s0]) continue;
-      var ring = [], cur = s0, prevKey = null;
+      var ring = [], cur = s0;
       while (!usedSeg[cur]) {
         usedSeg[cur] = 1;
-        var sa = segs2[cur][0], sb = segs2[cur][1];
-        if (prevKey === null) {
-          ring.push(sa, sb); prevKey = segKey(sb);
-        } else if (segKey(sa) === prevKey) {
-          ring.push(sb); prevKey = segKey(sb);
-        } else if (segKey(sb) === prevKey) {
-          ring.push(sa); prevKey = segKey(sa);
-        } else break;
-        var nxt = (adjSeg[prevKey] || []).filter(function (eIdx) {
-          return !usedSeg[eIdx]; });
-        if (!nxt.length) break;
-        cur = nxt[0];
+        ring.push(segs2[cur][0]);
+        var cands = outSeg[segKey(segs2[cur][1])] || [], best = -1;
+        if (cands.length <= 1) {
+          if (cands.length && !usedSeg[cands[0]]) best = cands[0];
+        } else {
+          var sa2 = segs2[cur][0], sb2 = segs2[cur][1];
+          var revAng = Math.atan2(sb2[1] - sa2[1], sb2[0] - sa2[0]) +
+                       Math.PI;
+          var bestDiff = Infinity;
+          for (var ci2 = 0; ci2 < cands.length; ci2++) {
+            if (usedSeg[cands[ci2]]) continue;
+            var cs = segs2[cands[ci2]];
+            var outAng = Math.atan2(cs[1][1] - cs[0][1],
+                                    cs[1][0] - cs[0][0]);
+            var diff = (revAng - outAng) % (Math.PI * 2);
+            if (diff < 0) diff += Math.PI * 2;
+            if (diff < 1e-9) diff = Math.PI * 2;
+            if (diff < bestDiff) { bestDiff = diff; best = cands[ci2]; }
+          }
+        }
+        if (best < 0) break;
+        cur = best;
       }
-      if (ring.length >= 3) {
-        if (segKey(ring[0]) === segKey(ring[ring.length - 1])) ring.pop();
-        if (ring.length >= 3) rings.push(simplifyRing(ring, 1.6));
-      }
+      if (ring.length >= 3)
+        rings.push(roundRing(simplifyRing(ring, 1.6)));
     }
-    /* Nesting: drop enclosed pockets that contain no node (fill them);
-       keep holes containing a node, oriented against the outer ring so
-       the nonzero fill cuts them out. Outer rings end up with positive
-       signed area, holes negative — the signed sum is the fragment area. */
-    var kept = [], fragArea = 0;
+    /* orient: outer positive, holes negative (nonzero fill) */
+    var kept = [], secArea = 0, outerCount = 0;
     for (var ri = 0; ri < rings.length; ri++) {
       var flat2 = rings[ri];
       if (flat2.length < 6) continue;
@@ -2650,49 +2502,72 @@ function buildMasteryAreas() {
         signed += flat2[vi] * flat2[vj + 1] - flat2[vj] * flat2[vi + 1];
       }
       signed /= 2;
-      if (depth2 % 2 === 1) { /* hole */
-        var hx0 = Infinity, hy0 = Infinity, hx1 = -Infinity, hy1 = -Infinity;
-        for (var hi = 0; hi < flat2.length; hi += 2) {
-          if (flat2[hi] < hx0) hx0 = flat2[hi];
-          if (flat2[hi] > hx1) hx1 = flat2[hi];
-          if (flat2[hi + 1] < hy0) hy0 = flat2[hi + 1];
-          if (flat2[hi + 1] > hy1) hy1 = flat2[hi + 1];
-        }
-        var holeNodes = nodesNearBBox(hx0, hy0, hx1, hy1, 0);
-        var hasNode = false;
-        for (var hn = 0; hn < holeNodes.length; hn++) {
-          var hid = holeNodes[hn];
-          if (nodeX[hid] >= hx0 && nodeX[hid] <= hx1 &&
-              nodeY[hid] >= hy0 && nodeY[hid] <= hy1 &&
-              pointInRing(nodeX[hid], nodeY[hid], flat2)) {
-            hasNode = true; break;
+      if (Math.abs(signed) < 900) continue; /* noise speck */
+      if ((depth2 % 2 === 1) === (signed > 0)) {
+        var rev = [];
+        for (var rp = flat2.length - 2; rp >= 0; rp -= 2)
+          rev.push(flat2[rp], flat2[rp + 1]);
+        flat2 = rev; signed = -signed;
+      }
+      if (depth2 % 2 === 1) masteryAreaStats.holesKept++;
+      else outerCount++;
+      kept.push(flat2);
+      secArea += signed;
+    }
+    sec.rings = kept;
+    sec.area = secArea;
+    sec.bbox = [minX - MARGIN, minY - MARGIN, maxX + MARGIN, maxY + MARGIN];
+    if (outerCount > 1) masteryAreaStats.splitSections++;
+    masteryAreaStats.fragments += outerCount;
+    masteryAreaStats.totalArea += secArea;
+    if (secArea > masteryAreaStats.maxFragmentArea)
+      masteryAreaStats.maxFragmentArea = secArea;
+    /* Label anchor candidates: grid points well inside the field,
+       ranked by clearance from every node icon disc (world units),
+       greedily spaced. The draw step picks the first candidate whose
+       label rect collides with nothing on screen, or hides the name. */
+    var nearNodes = null; /* per-candidate local query below */
+    var candPts = [];
+    for (j = 0; j < ny; j += 3) {
+      for (i2 = 0; i2 < nx; i2 += 3) {
+        if (g[j * nx + i2] > -0.18) continue; /* F >= T + 0.18 */
+        var qx = x0 + i2 * STEP, qy = y0 + j * STEP, clear = 220;
+        nearNodes = nodesNearBBox(qx, qy, qx, qy, 300);
+        for (var nn = 0; nn < nearNodes.length; nn++) {
+          var nid = nearNodes[nn];
+          if (nodeKind[nid] === 4) continue;
+          var ndx = qx - nodeX[nid], ndy = qy - nodeY[nid];
+          var lim = clear + FRAME_R[nodeKind[nid]];
+          var nd2 = ndx * ndx + ndy * ndy;
+          if (nd2 < lim * lim) {
+            clear = Math.sqrt(nd2) - FRAME_R[nodeKind[nid]];
+            if (clear <= 24) break;
           }
         }
-        if (!hasNode) { masteryAreaStats.holesDropped++; continue; }
-        masteryAreaStats.holesKept++;
-        if (signed > 0) { /* reverse to negative orientation */
-          var rev = [];
-          for (var rp = flat2.length - 2; rp >= 0; rp -= 2)
-            rev.push(flat2[rp], flat2[rp + 1]);
-          flat2 = rev; signed = -signed;
-        }
-      } else if (signed < 0) {
-        var rev2 = [];
-        for (var rp2 = flat2.length - 2; rp2 >= 0; rp2 -= 2)
-          rev2.push(flat2[rp2], flat2[rp2 + 1]);
-        flat2 = rev2; signed = -signed;
+        if (clear > 24) candPts.push([clear, qx, qy]);
       }
-      kept.push(flat2);
-      fragArea += signed;
     }
-    frag2.rings = kept;
-    frag2.area = fragArea;
-    masteryAreaStats.totalArea += fragArea;
-    if (fragArea > masteryAreaStats.maxFragmentArea)
-      masteryAreaStats.maxFragmentArea = fragArea;
+    candPts.sort(function (a, b) { return b[0] - a[0]; });
+    var anchors = [];
+    for (var ai = 0; ai < candPts.length && anchors.length < 14; ai++) {
+      var ok = true;
+      for (var aj = 0; aj < anchors.length; aj++)
+        if (Math.hypot(candPts[ai][1] - anchors[aj][1],
+                       candPts[ai][2] - anchors[aj][2]) < 150) {
+          ok = false; break;
+        }
+      if (ok) anchors.push(candPts[ai]);
+    }
+    sec.labelAnchors = anchors;
   }
+  masteryAreaStats.sections = secs.length;
+  masteryAreaStats.medianRadius = MASTERY_SIGMA;
 }
 buildMasteryAreas();
+var masterySectionByCentre = {};
+masterySections.forEach(function (sec) {
+  masterySectionByCentre[sec.centre] = sec;
+});
 function kind(idx) { return nodeKind[idx]; }
 function nodeName(idx) { return nodeNames[idx]; }
 function startIndex() { return idToIndex[state.classStartId]; }
@@ -3171,8 +3046,8 @@ function toWorld(px, py) {
    so a node occupies the same footprint in both trees at the same zoom.
    kind: 0 small/attribute · 1 notable · 2 keystone · 3 jewel ·
    4 mastery · 5 class start · 6 ascendancy start. */
-var NODE_FRAME_D = { 0: 118, 1: 196, 2: 282, 3: 178, 4: 124, 5: 240, 6: 210 };
-var NODE_ICON_D = { 0: 76, 1: 130, 2: 188, 3: 116, 4: 86, 5: 130, 6: 120 };
+var NODE_FRAME_D = { 0: 85, 1: 141, 2: 203, 3: 128, 4: 89, 5: 173, 6: 151 };
+var NODE_ICON_D = { 0: 55, 1: 94, 2: 135, 3: 84, 4: 62, 5: 94, 6: 86 };
 var KIND_R_MIN = { 0: 1.25, 1: 2.0, 2: 3.0, 3: 1.9, 4: 2.5, 5: 3.4, 6: 3.2 };
 var KIND_RING = { 0: "rgba(143,123,95,.48)", 1: "rgba(172,133,76,.58)",
   2: "rgba(196,154,88,.72)", 3: "rgba(84,150,158,.62)",
@@ -3547,47 +3422,36 @@ function renderScene(c, w, h, dpr) {
     c.arc(hubX, hubY, 1470 * scale, 0, 7);
     c.stroke();
   }
-  /* áreas das seções de mastery (passada estratégica 2026-12-18):
-     disco de influência por membro + tangente externa entre pares
-     próximos (≤400), raio adaptativo por fragmento (44–74, limitado
-     pela distância ao estrangeiro mais próximo), sub-áreas por
-     fragmento conexo em vez de um hull gigante único, área negativa
-     e fronteira equidistante entre vizinhas — sem cunha invadindo
-     outra seção e sem preenchimento sobre outro. Os contornos são
-     pré-computados (buildMasteryAreas); aqui só traça os anéis
-     guardados, num único path (fill tênue + fio finíssimo) atrás de
-     conexões/calor, culling por bbox de fragmento e fade ao afastar
-     pra árvore inteira (some em scale ≤ 0.02, cheio em 0.045) pra
-     484 sub-áreas nunca virarem ruído. Os discos internos não são
-     desenhados e o nome da mastery aparece uma vez, no centro. */
+  /* áreas temáticas de mastery (campo de influência, mock 3 do Joe,
+     2026-12-18): contornos pré-computados em buildMasteryAreas; aqui
+     cada seção é preenchida separadamente atrás de conexões/calor,
+     então o alpha tênue SOMA onde áreas se sobrepõem — sobreposição é
+     permitida, sem área negativa nem fronteira equidistante. Culling
+     por bbox da seção e fade ao afastar pra árvore inteira (some em
+     scale <= 0.02, cheio em 0.045). O nome da zona é posicionado no
+     passo de labels, no ponto de maior folga livre de ícones. */
   var sectionFade = Math.max(0, Math.min(1, (scale - 0.02) / 0.025));
   if (sectionFade > 0) {
-    var anyArea = false;
-    c.beginPath();
+    c.fillStyle = "rgba(200,162,74," + (0.04 * sectionFade).toFixed(4) + ")";
+    c.strokeStyle = "rgba(200,162,74," + (0.17 * sectionFade).toFixed(4) + ")";
+    c.lineWidth = 1;
     for (var sec = 0; sec < masterySections.length; sec++) {
-      var frags = masterySections[sec].fragments;
-      for (var fr = 0; fr < frags.length; fr++) {
-        var bb = frags[fr].bbox;
-        if (bb[2] < minX || bb[0] > maxX || bb[3] < minY || bb[1] > maxY)
-          continue;
-        var rings = frags[fr].rings;
-        for (var rk = 0; rk < rings.length; rk++) {
-          var ring = rings[rk];
-          for (var rp = 0; rp < ring.length; rp += 2) {
-            var rsx = w / 2 + (ring[rp] - vcx) * scale;
-            var rsy = h / 2 + (ring[rp + 1] - vcy) * scale;
-            if (rp === 0) c.moveTo(rsx, rsy); else c.lineTo(rsx, rsy);
-          }
-          c.closePath();
-          anyArea = true;
+      var secObj = masterySections[sec], bb = secObj.bbox;
+      if (!bb || bb[2] < minX || bb[0] > maxX ||
+          bb[3] < minY || bb[1] > maxY) continue;
+      var rings = secObj.rings;
+      if (!rings || !rings.length) continue;
+      c.beginPath();
+      for (var rk = 0; rk < rings.length; rk++) {
+        var ring = rings[rk];
+        for (var rp = 0; rp < ring.length; rp += 2) {
+          var rsx = w / 2 + (ring[rp] - vcx) * scale;
+          var rsy = h / 2 + (ring[rp + 1] - vcy) * scale;
+          if (rp === 0) c.moveTo(rsx, rsy); else c.lineTo(rsx, rsy);
         }
+        c.closePath();
       }
-    }
-    if (anyArea) {
-      c.fillStyle = "rgba(200,162,74," + (0.045 * sectionFade).toFixed(4) + ")";
       c.fill();
-      c.strokeStyle = "rgba(200,162,74," + (0.2 * sectionFade).toFixed(4) + ")";
-      c.lineWidth = 1;
       c.stroke();
     }
   }
@@ -3718,6 +3582,13 @@ function renderScene(c, w, h, dpr) {
      desenha o ícone aqui; o respiro é overlay por cima. */
   var maps = buildTargetMaps();
   var buildTargetNames = maps.names, buildTargetOrder = maps.order;
+  /* Label anti-collision (Joe: zone name never on top of a node):
+     collect icon discs + label requests during the node loop, then
+     resolve placements below — node labels try below/above/right/left,
+     mastery names try their precomputed max-clearance anchors inside
+     the influence area, and a name with no collision-free spot at
+     this zoom is hidden instead of overlapping. */
+  var iconDiscs = [], labelReqs = [], masteryReqs = [];
   for (var vi = 0; vi < visibleNodeIndices.length; vi++) {
     i = visibleNodeIndices[vi];
     var nx = displayX[i], ny = displayY[i];
@@ -3737,9 +3608,10 @@ function renderScene(c, w, h, dpr) {
          Alvo antigo marcado numa mastery continua visível. */
       if (targetFlags[i]) bufTargets.push(px, py, r + 4);
       if (scale > 0.06 && nodeNames[i])
-        bufLabels[3].push(nodeNames[i], px, py + 3, "center");
+        masteryReqs.push(i);
       continue;
     }
+    iconDiscs.push(px, py, Math.max(frameR, KIND_R_MIN[k]));
     var isAttrAlloc = !!allocFlags[i] && !!nodeIsAttr[i];
     var attrChoice = isAttrAlloc ? state.attributeChoices[i] : null;
     /* Attribute alocado: anel um pouco maior p/ a bolinha caber em qualquer zoom */
@@ -3800,10 +3672,95 @@ function renderScene(c, w, h, dpr) {
         ly = py + Math.sin(ang) * out + 3;
         align = Math.cos(ang) > 0.35 ? "left" : Math.cos(ang) < -0.35 ? "right" : "center";
       }
-      bufLabels[k === 5 || k === 6 ? 0 : k === 2 ? 1 : 2]
-        .push(label, lx, ly, align);
+      labelReqs.push({
+        text: label, bucket: k === 5 || k === 6 ? 0 : k === 2 ? 1 : 2,
+        px: px, py: py, frameR: frameR, lx: lx, ly: ly, align: align,
+        fixed: k === 5
+      });
     }
   }
+  (function resolveLabels() {
+    var fonts = ["10.5px Georgia,serif", "9.5px Georgia,serif",
+                 "12px Georgia,serif", "9.5px Georgia,serif"];
+    var placed = []; /* label rects [x0,y0,x1,y1] */
+    function rectHitsDisc(x0, y0, x1, y1) {
+      for (var d = 0; d < iconDiscs.length; d += 3) {
+        var cx = Math.max(x0, Math.min(x1, iconDiscs[d]));
+        var cy = Math.max(y0, Math.min(y1, iconDiscs[d + 1]));
+        var dx = cx - iconDiscs[d], dy = cy - iconDiscs[d + 1];
+        var rr = iconDiscs[d + 2] + 1.5;
+        if (dx * dx + dy * dy < rr * rr) return true;
+      }
+      for (var b = 0; b < bufBadges.length; b += 4) {
+        var bx = Math.max(x0, Math.min(x1, bufBadges[b]));
+        var by = Math.max(y0, Math.min(y1, bufBadges[b + 1]));
+        var bdx = bx - bufBadges[b], bdy = by - bufBadges[b + 1];
+        if (bdx * bdx + bdy * bdy < 100) return true;
+      }
+      return false;
+    }
+    function rectHitsPlaced(x0, y0, x1, y1) {
+      for (var q = 0; q < placed.length; q++) {
+        var r = placed[q];
+        if (x0 < r[2] && x1 > r[0] && y0 < r[3] && y1 > r[1]) return true;
+      }
+      return false;
+    }
+    function tryPlace(text, bucket, cx, baselineY, align) {
+      c.font = fonts[bucket];
+      var tw = c.measureText(text).width +
+               (bucket < 2 ? text.length * 1.2 : bucket === 3 ? text.length * 0.8 : 0);
+      var x0 = align === "left" ? cx : align === "right" ? cx - tw
+               : cx - tw / 2;
+      var y0 = baselineY - 10, y1 = baselineY + 3;
+      if (x0 < -40 || x0 + tw > w + 40 || y0 < -20 || y1 > h + 20)
+        return false;
+      if (rectHitsDisc(x0, y0, x0 + tw, y1) ||
+          rectHitsPlaced(x0, y0, x0 + tw, y1)) return false;
+      placed.push([x0, y0, x0 + tw, y1]);
+      bufLabels[bucket].push(text, cx, baselineY, align);
+      return true;
+    }
+    /* class/keystone first, then notables, mastery names last */
+    labelReqs.sort(function (a, b) { return a.bucket - b.bucket; });
+    labelReqs.forEach(function (req) {
+      if (req.fixed) {
+        /* class name keeps its outward spot, still registered */
+        c.font = fonts[req.bucket];
+        var tw = c.measureText(req.text).width;
+        var x0 = req.align === "left" ? req.lx
+                 : req.align === "right" ? req.lx - tw : req.lx - tw / 2;
+        placed.push([x0, req.ly - 10, x0 + tw, req.ly + 3]);
+        bufLabels[req.bucket].push(req.text, req.lx, req.ly, req.align);
+        return;
+      }
+      var gap = req.frameR + 12;
+      if (tryPlace(req.text, req.bucket, req.px, req.py + gap, "center"))
+        return;
+      if (tryPlace(req.text, req.bucket, req.px, req.py - gap + 9, "center"))
+        return;
+      c.font = fonts[req.bucket];
+      var tw2 = c.measureText(req.text).width;
+      if (tryPlace(req.text, req.bucket,
+                   req.px + req.frameR + 8 + tw2 / 2, req.py + 4, "center"))
+        return;
+      tryPlace(req.text, req.bucket,
+               req.px - req.frameR - 8 - tw2 / 2, req.py + 4, "center");
+      /* no collision-free side: hidden at this zoom */
+    });
+    masteryReqs.forEach(function (idx) {
+      var sec = masterySectionByCentre[idx];
+      if (!sec || !sec.labelAnchors) return;
+      for (var a = 0; a < sec.labelAnchors.length; a++) {
+        var anchor = sec.labelAnchors[a];
+        var ax = w / 2 + (anchor[1] - vcx) * scale;
+        var ay = h / 2 + (anchor[2] - vcy) * scale;
+        if (ax < -60 || ax > w + 60 || ay < -30 || ay > h + 30) continue;
+        if (tryPlace(nodeNames[idx], 3, ax, ay + 3, "center")) return;
+      }
+      /* no free anchor at this zoom: zone name hidden, never on a node */
+    });
+  })();
   function paintCircles(list, style, strokeIt, width) {
     if (!list.length) return;
     c.beginPath();
@@ -3892,8 +3849,12 @@ function renderScene(c, w, h, dpr) {
     try { c.letterSpacing = lg < 2 ? "1.2px" : lg === 3 ? "0.8px" : "0px"; }
     catch (err) {}
     c.fillStyle = labelColors[lg];
+    c.strokeStyle = "rgba(8,6,4,.85)";
+    c.lineWidth = 3;
+    c.lineJoin = "round";
     for (var li = 0; li < list2.length; li += 4) {
       c.textAlign = list2[li + 3];
+      c.strokeText(list2[li], list2[li + 1], list2[li + 2]);
       c.fillText(list2[li], list2[li + 1], list2[li + 2]);
     }
     try { c.letterSpacing = "0px"; } catch (err) {}
