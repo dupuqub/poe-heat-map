@@ -333,7 +333,7 @@ BUILD DROPDOWN FORMAT  (builds are supplied by the user, via their AI)
 HEAT-MAP SCORING LOGIC  (see computeHeat() — keep it explainable)
   See analyseLine, contribution and computeHeatBase. Direct rings use signed
   stat effects; strongest positive and negative per term, type multiplier,
-  no target bonus. Edges alone use max spread ×0.65 (cutoff 0.08), then
+  no target bonus. Edges combine warm minus cold max spread ×0.65 (cutoff 0.08), then
   distance ×max(0.35,0.99^d). Planner uses signed raw sums, no spread.
   Optional profile stores budget and current totals. Membership is inferred.
 
@@ -601,14 +601,14 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
   .zoom-tools button{ width:42px; height:42px; min-height:42px; border-radius:50%; padding:0;
     background:rgba(20,16,11,.88); backdrop-filter:blur(8px); font-size:17px; line-height:1; }
   #legendBtn{ display:none; }
-  .legend{ position:absolute; left:12px; bottom:14px; z-index:5;
+  .legend{ max-height:calc(100% - 28px); overflow:auto; position:absolute; left:12px; bottom:14px; z-index:5;
     background:rgba(14,11,8,.86); backdrop-filter:blur(10px);
     border:1px solid var(--line); border-radius:var(--radius); padding:10px 13px;
     font-size:12px; line-height:1.55; color:var(--dim); width:262px;
     max-width:calc(100vw - 24px); box-shadow:var(--shadow); }
   .legend b{ color:var(--ink); font-weight:600; }
   .heatbar{ height:7px; border-radius:4px; margin:2px 0 6px;
-    background:linear-gradient(90deg,#4a120a,#8c2010,#c44012,#e86e1c,#f5a636,#ffd66e,#fff4c8); }
+    background:linear-gradient(90deg,#c9eeff,#509aff,#244fb2,#211e1d 50%,#ae3617,#f5a636,#fff4c8); }
   #sheetHandle{ display:none; }
   aside{ display:grid; grid-template-columns:repeat(auto-fit,minmax(310px,1fr));
     gap:14px; border-top:1px solid var(--line-soft);
@@ -849,6 +849,7 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     <button id="legendBtn" aria-expanded="false" aria-controls="legend">Legenda</button>
     <div class="legend" id="legend" role="note" aria-label="Legenda do mapa">
       <div class="heatbar"></div>
+      <div style="display:flex;justify-content:space-between"><b style="color:#80baff">− Afinidade</b><span>0</span><b style="color:#ffd077">+ Afinidade</b></div>
       anel = afinidade própria · linha = influência e distância
       <br><span style="color:#ffd977">●</span> alocado ·
       <span style="color:var(--cyan)">●</span> alvo ·
@@ -1147,7 +1148,10 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     a sugestão da build ativa sai também em <code>summary.suggestedAttribute</code>. É só sugestão
     visual — nunca escolhe pelo jogador.</p>
 
-    <p><strong>Heat map.</strong> O anel mostra a afinidade direta relativa ao máximo da árvore principal.
+    <p><strong>Heat map.</strong> O anel mostra a afinidade direta relativa ao maior valor absoluto da árvore principal.
+    Azul indica saldo negativo, laranja indica positivo. Sem anel de calor até 8% em módulo.
+    Uma preferência negativa pode esfriar um nó mesmo sem penalidade no jogo.
+    Nas linhas, a influência fria é subtraída da quente antes do desconto por distância.
     Por termo usamos a maior contribuição positiva e a mais negativa. Peso × (1 + min(valor,50)/50),
     com sinal de penalidade, condições desconhecidas ×0,5 e multiplicador por tipo (1 pequeno,
     1,6 notável, 2,2 keystone, 1,3 joia). Efeitos ambíguos sinalizados ficam sem pontos.
@@ -1994,7 +1998,7 @@ function contribution(line,term,weight,profile) {
   // A drawback of an unwanted stat must not become a reward.
   var signed = line.direction < 0 ? Math.min(0,-weight) : weight;
   return {term:term,mag:mag,contrib:signed*factor*(1+Math.min(mag,50)/50),
-    note:note,source:line.text,factor:factor};
+    note:note,source:line.text,factor:factor,negativeWeight:weight<0};
 }
 
 function refreshNodeText(idx) {
@@ -3049,7 +3053,7 @@ function computeHeat() {
   }
   /* per-edge heat for the renderer, so draw() does no pow() per edge */
   for (var e = 0; e < drawEdges.length; e++)
-    edgeHeat[e] = POW68[(((heat[drawEdges[e][0]] + heat[drawEdges[e][1]]) / 2) * 1000) | 0];
+    edgeHeat[e] = edgeIntensity(drawEdges[e][0],drawEdges[e][1]);
   heatAppliedKey = appliedKey;
 }
 function computeHeatBase() {
@@ -3078,7 +3082,7 @@ function computeHeatBase() {
     if (reasons.length) nodeReasons[idx] = reasons.sort(function (x, y) { return Math.abs(y.contrib) - Math.abs(x.contrib); });
     /* Normalise on the main tree only, so selecting an ascendancy (or
        a hot ascendancy notable) never recolours the main heat map. */
-    if (idx < MAIN_NODE_COUNT && score > maxScore) maxScore = score;
+    if (idx < MAIN_NODE_COUNT && Math.abs(score) > maxScore) maxScore = Math.abs(score);
   }
   /* irradiation: max-product spread along edges, ×0.65 per step */
   var heap = [];
@@ -3092,23 +3096,39 @@ function computeHeatBase() {
         if (r < heap.length && heap[r][0] > heap[m][0]) m = r;
         if (m === c) break; var tmp = heap[m]; heap[m] = heap[c]; heap[c] = tmp; c = m; } }
     return top; }
-  for (idx = 0; idx < N; idx++) {
-    heatBase[idx] = ringHeat[idx] = Math.min(1, Math.max(0, nodeScore[idx]) / maxScore);
-    if (heatBase[idx] > 0.02) push(idx, heatBase[idx]);
+  for (idx=0;idx<N;idx++)
+    ringHeat[idx]=Math.max(-1,Math.min(1,nodeScore[idx]/maxScore));
+  // Keep both fronts independent. Only the edge display combines them.
+  function spreadField(sign) {
+    var field = new Float32Array(N);
+    for (var i=0;i<N;i++) {
+      field[i]=Math.max(0,sign*ringHeat[i]);
+      if(field[i]>.08) push(i,field[i]);
+    }
+    while(heap.length){
+      var top=pop(), val=top[0], cur=top[1];
+      if(val<field[cur])continue;
+      var spread=Math.fround(val*.65);
+      if(spread<.08)continue;
+      adj[cur].forEach(function(nb){
+        if(nodeKind[nb]<4 && spread>field[nb]){
+          field[nb]=spread;
+          push(nb,field[nb]);
+        }
+      });
+    }
+    return field;
   }
-  while (heap.length) {
-    var top = pop(), val = top[0], cur = top[1];
-    if (val < heatBase[cur] - 1e-9) continue;
-    var spread = val * 0.65; if (spread < 0.08) continue;
-    adj[cur].forEach(function (nb) {
-      if (nodeKind[nb] >= 4) return;
-      if (spread > heatBase[nb]) { heatBase[nb] = spread; push(nb, heatBase[nb]); }
-    });
-  }
+  var warm=spreadField(1), cold=spreadField(-1);
+  for(idx=0;idx<N;idx++) heatBase[idx]=warm[idx]-cold[idx];
+}
+function edgeIntensity(a,b){
+  var v=(heat[a]+heat[b])/2;
+  return Math.sign(v)*POW68[Math.floor(Math.abs(v)*1000)];
 }
 function heatColor(h, alpha) {
-  var stops = [[74,18,10],[140,32,16],[196,64,18],[232,110,28],[245,166,54],[255,214,110],[255,244,200]];
-  var x = Math.min(0.999, Math.max(0, h)) * (stops.length - 1), s = Math.floor(x), f = x - s;
+  var stops = h<0 ? [[23,52,107],[33,75,152],[43,102,212],[57,137,255],[92,175,255],[143,210,255],[201,238,255]] : [[74,18,10],[140,32,16],[196,64,18],[232,110,28],[245,166,54],[255,214,110],[255,244,200]];
+  var x = Math.min(0.999, Math.abs(h)) * (stops.length - 1), s = Math.floor(x), f = x - s;
   var c1 = stops[s], c2 = stops[s + 1];
   return "rgba(" + Math.round(c1[0] + (c2[0] - c1[0]) * f) + "," +
     Math.round(c1[1] + (c2[1] - c1[1]) * f) + "," +
@@ -3118,22 +3138,22 @@ function heatColor(h, alpha) {
    colours are precomputed once instead of building rgba() strings per
    edge per frame. 20 edge buckets / 16 ring buckets is visually
    indistinguishable from the continuous ramp. */
-var HEAT_BUCKETS = 20, RING_BUCKETS = 16;
+var EDGE_STEPS=20, HEAT_BUCKETS=2*EDGE_STEPS, RING_BUCKETS=16;
 var heatGlowStyle = [], heatCoreStyle = [], heatRingStyle = [];
 for (i = 0; i < HEAT_BUCKETS; i++) {
-  var ehB = (i + 0.5) / HEAT_BUCKETS;
-  heatGlowStyle[i] = heatColor(ehB, 0.16 + ehB * 0.42);
-  heatCoreStyle[i] = heatColor(ehB, 0.42 + ehB * 0.58);
+  var ehB = (i % EDGE_STEPS + 0.5) / EDGE_STEPS, sign = i<EDGE_STEPS ? 1 : -1;
+  heatGlowStyle[i] = heatColor(sign*ehB, 0.16 + ehB * 0.42);
+  heatCoreStyle[i] = heatColor(sign*ehB, 0.42 + ehB * 0.58);
 }
 for (i = 0; i < RING_BUCKETS; i++) {
   var hpB = (i + 0.5) / RING_BUCKETS;
+  heatRingStyle[i+RING_BUCKETS] = heatColor(-hpB, 0.78 + Math.pow(hpB, 1 / 0.68) * 0.22);
   heatRingStyle[i] = heatColor(hpB, 0.65 + Math.pow(hpB, 1 / 0.68) * 0.35);
 }
 var POW68 = new Float32Array(1001);
 for (i = 0; i <= 1000; i++) POW68[i] = Math.pow(i / 1000, 0.68);
 function heatBucket(eh) {
-  var bk = (eh * HEAT_BUCKETS) | 0;
-  return bk >= HEAT_BUCKETS ? HEAT_BUCKETS - 1 : bk;
+  return (eh<0 ? EDGE_STEPS : 0)+Math.min(EDGE_STEPS-1,Math.floor(Math.abs(eh)*EDGE_STEPS));
 }
 
 /* ── Canvas rendering ───────────────────────────────────────────────────── */
@@ -3442,13 +3462,14 @@ function makeBufs(n) { var a = []; for (var k = 0; k < n; k++) a.push([]); retur
 var bufBaseNormal = [], bufBaseAlloc = [],
   bufHeatGlow = makeBufs(HEAT_BUCKETS), bufHeatCore = makeBufs(HEAT_BUCKETS),
   bufInteriorDark = [], bufNodeArt = [],
-  bufRings = makeBufs(25 * 3), bufDots = makeBufs(25),
+  bufRings = makeBufs((25+RING_BUCKETS)*3), bufDots = makeBufs(25+RING_BUCKETS),
   bufAttrDots = makeBufs(3), bufAttrAll = [],
   bufDiamonds = [], bufTargets = [], bufLabels = makeBufs(4), bufBadges = [];
 var RING_STYLE = [], RING_WIDTH = [1.0, 1.25, 1.9];
 for (i = 0; i < 6; i++) RING_STYLE[i] = KIND_RING[i];
 RING_STYLE[6] = "#ffd977";                       /* allocated */
 for (i = 0; i < RING_BUCKETS; i++) RING_STYLE[7 + i] = heatRingStyle[i];
+for (i=0;i<RING_BUCKETS;i++) RING_STYLE[25+i]=heatRingStyle[RING_BUCKETS+i];
 RING_STYLE[23] = "rgba(150,128,94,.55)";         /* other class starts */
 RING_STYLE[24] = KIND_RING[6];                   /* ascendancy start */
 var ATTR_DOT_COLOR = ["#e5484d", "#46c26a", "#4a8fe7"];
@@ -3597,7 +3618,7 @@ function renderScene(c, w, h, dpr) {
     (bothAlloc ? bufBaseAlloc : bufBaseNormal).push(e);
     if (state.heatOn && !(allocFlags[ia] && allocFlags[ib])) {
       var eh = edgeHeat[e];
-      if (eh >= 0.13) {
+      if (Math.abs(eh) >= 0.13) {
         var bk = heatBucket(eh);
         bufHeatGlow[bk].push(e); bufHeatCore[bk].push(e);
       }
@@ -3619,8 +3640,8 @@ function renderScene(c, w, h, dpr) {
                      (allocFlags[b2] || b2 === ascStartIdx);
     (bothAlloc2 ? ascBaseAlloc : ascBaseNormal).push(edge);
     if (state.heatOn && !(allocFlags[a2] && allocFlags[b2])) {
-      var ehAsc = POW68[(((heat[a2] + heat[b2]) / 2) * 1000) | 0];
-      if (ehAsc >= 0.13) {
+      var ehAsc = edgeIntensity(a2,b2);
+      if (Math.abs(ehAsc) >= 0.13) {
         var bkAsc = heatBucket(ehAsc);
         ascHeatGlow[bkAsc].push(edge); ascHeatCore[bkAsc].push(edge);
       }
@@ -3670,12 +3691,12 @@ function renderScene(c, w, h, dpr) {
   if (state.heatOn) {
     var zoomK = Math.min(2.1, Math.max(1, scale / 0.03)), bk2, eh2;
     for (bk2 = 0; bk2 < HEAT_BUCKETS; bk2++) {
-      eh2 = (bk2 + 0.5) / HEAT_BUCKETS;
+      eh2 = (bk2 % EDGE_STEPS + 0.5) / EDGE_STEPS;
       strokeEdges(bufHeatGlow[bk2], heatGlowStyle[bk2], (3.0 + eh2 * 9.0) * zoomK);
       strokeAscEdges(ascHeatGlow[bk2], heatGlowStyle[bk2], (3.0 + eh2 * 9.0) * zoomK);
     }
     for (bk2 = 0; bk2 < HEAT_BUCKETS; bk2++) {
-      eh2 = (bk2 + 0.5) / HEAT_BUCKETS;
+      eh2 = (bk2 % EDGE_STEPS + 0.5) / EDGE_STEPS;
       strokeEdges(bufHeatCore[bk2], heatCoreStyle[bk2], (1.1 + eh2 * 2.7) * zoomK);
       strokeAscEdges(ascHeatCore[bk2], heatCoreStyle[bk2], (1.1 + eh2 * 2.7) * zoomK);
     }
@@ -3743,10 +3764,10 @@ function renderScene(c, w, h, dpr) {
     /* Attribute alocado: anel um pouco maior p/ a bolinha caber em qualquer zoom */
     var drawR = isAttrAlloc ? Math.max(r, 3.8) : r;
     var useArt = nodeAtlasReady && framePx >= 8;
-    var heatRing = state.heatOn && ringHeat[i] > 0.08 && k !== 5 && k !== 6;
+    var heatRing = state.heatOn && Math.abs(ringHeat[i]) > 0.08 && k !== 5 && k !== 6;
     var colorKey = allocFlags[i] ? 6
       : heatRing
-        ? 7 + Math.min(RING_BUCKETS - 1, (POW68[(ringHeat[i] * 1000) | 0] * RING_BUCKETS) | 0)
+        ? (ringHeat[i]<0 ? 25 : 7) + Math.min(RING_BUCKETS - 1, (POW68[(Math.abs(ringHeat[i]) * 1000) | 0] * RING_BUCKETS) | 0)
       : (k === 5 && i !== startIdx) ? 23
       : k === 6 ? 24 : k;
     var widthKey = allocFlags[i] ? 2 : (k >= 1 ? 1 : 0);
@@ -4500,9 +4521,11 @@ function renderPanel() {
     if (state.heatOn) {
       meta += '<p class="kv">Afinidade própria '+nodeScore[idx].toFixed(1)+' · anel '+
         Math.round(ringHeat[idx]*100)+'% · influência nas conexões '+Math.round(heat[idx]*100)+'%</p>';
+      if(nodeScore[idx]<0) meta+='<p style="color:#87beff">Afinidade negativa · '+
+        (Math.abs(ringHeat[idx])<=.08?'abaixo do limiar visual':'saldo frio')+'</p>';
       if(reasons) meta += '<details><summary>Como foi calculado · tipo ×'+KIND_MULT[nodeKind[idx]]+'</summary>'+
         reasons.map(function(r){
-          return '<p><b>'+esc(r.term)+' '+(r.contrib>0?'+':'')+r.contrib.toFixed(2)+'</b> · '+esc(r.source)+
+          return '<p>'+(r.contrib<0?'<span style="color:#87beff">'+(r.negativeWeight?'Peso da build/intenção':'Penalidade estimada')+' · </span>':'')+'<b>'+esc(r.term)+' '+(r.contrib>0?'+':'')+r.contrib.toFixed(2)+'</b> · '+esc(r.source)+
             (r.factor===0.5?' · condição estimada ×0,5':'')+
             (r.note && r.factor!==0.5?' · '+esc(r.note):'')+'</p>';
         }).join("")+'</details>';

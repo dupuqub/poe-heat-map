@@ -14,24 +14,34 @@ function run(){
   computeHeat();
   const ids = Array.from({length:MAIN_NODE_COUNT},(_,i)=>i).filter(i=>nodeKind[i]<4);
   function verifyHeat(){
-    const peak = Math.max(.0001,...ids.map(i=>nodeScore[i]));
-    let ref=Float64Array.from(nodeScore,x=>Math.min(1,Math.max(0,x)/peak));
-    // Independent synchronous relaxation until convergence.
-    for(let step=0;step<30;step++){
-      const old=ref.slice();
-      old.forEach((v,i)=>{
-        const next=v*(legacy?.86:.65);
-        if(next<(legacy?.05:.08))return;
-        for(const j of adj[i]) if(legacy?nodeKind[j]!==4:nodeKind[j]<4)ref[j]=Math.max(ref[j],next);
-      });
+    const peak=Math.max(.0001,...ids.map(i=>legacy?nodeScore[i]:Math.abs(nodeScore[i])));
+    function field(sign){
+      const values=Float64Array.from(nodeScore,x=>Math.min(1,Math.max(0,sign*x)/peak));
+      for(let step=0;step<30;step++){
+        values.slice().forEach((v,i)=>{
+          const next=v*(legacy?.86:.65);
+          if(next<(legacy?.05:.08))return;
+          for(const j of adj[i]) if(legacy?nodeKind[j]!==4:nodeKind[j]<4)values[j]=Math.max(values[j],next);
+        });
+      }
+      return values;
+    }
+    const ref=field(1);
+    if(!legacy){
+      const cold=field(-1);
+      ref.forEach((v,i)=>ref[i]=v-cold[i]);
+      assert(ids.every(i=>Math.abs(ringHeat[i]-nodeScore[i]/peak)<1e-5));
+      assert(edgeHeat.some(x=>x<0) && edgeHeat.some(x=>x>0));
+      assert(heatBucket(-1)!==heatBucket(1));
+      assert(ids.some(i=>ringHeat[i]<-.08));
     }
     const diff=ids.filter(i=>Math.abs(ref[i]-heatBase[i])>1e-5);
-    const rings=ids.filter(i=>(legacy?heat[i]:ringHeat[i])>.08);
+    const rings=ids.filter(i=>(legacy?heat[i]:Math.abs(ringHeat[i]))>.08);
     console.log({build:state.buildId,diff:diff.length,rings:rings.length,
       zero:rings.filter(i=>!nodeScore[i]).length,negative:rings.filter(i=>nodeScore[i]<0).length});
     if(!legacy){
       assert.equal(diff.length,0);
-      assert(rings.every(i=>nodeScore[i]>0));
+      assert(rings.every(i=>nodeScore[i]*ringHeat[i]>0));
       assert(ids.every(i=>Number.isFinite(heat[i])));
     }
   }

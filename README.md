@@ -23,8 +23,9 @@ heat-map logic.
 - **Builds dropdown.** Intentions are builds you supply, combinable and
   switchable off. Shield Wall ships as the first preset. Target notables are
   numbered in taking order, with the next one highlighted and distances shown.
-- **Synergy heat map.** Rings show direct affinity. Connections show nearby
-  influence discounted by distance. Targets carry no score bonus. The panel
+- **Synergy heat map.** Rings show direct affinity, blue for negative scores
+  and warm for positive scores. Connections show nearby warm influence
+  minus cold influence, discounted by distance. Targets carry no score bonus. The panel
   explains signed effects, conditions and uncertain matches.
 - **Point planner.** Compare top shortest paths by signed affinity per new
   passive point, inspect detours and count shared target paths once. Set a
