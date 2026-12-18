@@ -1,8 +1,25 @@
 <!doctype html>
 <!--
+SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+Required Notice: Copyright 2026 dupuqub (https://github.com/dupuqub/poe-heat-map)
+License: PolyForm Noncommercial License 1.0.0
+https://polyformproject.org/licenses/noncommercial/1.0.0
+
 ════════════════════════════════════════════════════════════════════════════════
   PoE2 SKILL TREE — SHAREABLE HTML/CSS/JS TWIN  ·  PROJECT HANDOFF FOR THE NEXT AI
 ════════════════════════════════════════════════════════════════════════════════
+
+LICENSE
+  The code in this file is licensed under the PolyForm Noncommercial
+  License 1.0.0 (link above): use, copying, modification and distribution
+  for noncommercial purposes only, and anyone who receives a copy must
+  also receive the license terms (or their URL) and the Required Notice
+  line above — that notice is the required attribution, keep it intact.
+  This is source-available, not OSI "open source", precisely because
+  commercial use is restricted. The license covers this tool's code only:
+  the passive-tree data and names embedded below are Grinding Gear Games'
+  (from their official export, see TREE DATA) and are not relicensed here.
+  Fan-made tool, not affiliated with or endorsed by Grinding Gear Games.
 
 PURPOSE
   A clickable, physical representation of the Path of Exile 2 passive skill
@@ -154,6 +171,10 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
      (state lives in the exported JSON), no fake "saved/synced" claims.
   5. Fan-made tool, not affiliated with Grinding Gear Games. Tree data and
      names are GGG's; this file only re-presents the official export.
+  6. Keep the license header at the top of this file (SPDX identifier,
+     Required Notice and license link) in every copy or derivative:
+     PolyForm Noncommercial 1.0.0 requires the notice to travel with the
+     code, and commercial use is not permitted under it.
 ════════════════════════════════════════════════════════════════════════════════
 -->
 <html lang="pt-BR">
@@ -260,6 +281,7 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
   details pre{ background:#0a0806; border:1px solid var(--line); border-radius:10px;
     padding:12px; overflow:auto; white-space:pre-wrap; word-break:break-word; font-size:12px; line-height:1.5; }
   details code{ color:var(--gold2); }
+  details a, footer a{ color:var(--gold2); }
   footer{ padding:0 16px 22px; color:var(--dim); font-size:12.5px; background:#100d0a; }
   .order-badge{ display:inline-flex; align-items:center; justify-content:center;
     width:22px; height:22px; border-radius:50%; background:var(--teal);
@@ -439,7 +461,7 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
 </main>
 
 <details id="handoff">
-  <summary>Para a próxima IA / handoff do projeto</summary>
+  <summary>Para a próxima IA / handoff do projeto e licença</summary>
   <div class="cols">
     <p><strong>O que é isto.</strong> Uma representação física e clicável da árvore passiva real do
     Path of Exile 2, usada como superfície de comunicação entre jogador e IA: o jogador marca onde
@@ -453,6 +475,18 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     2026-12-11), embutida como <code>TREE_NODES</code>/<code>TREE_EDGES</code>. Ascendências fora;
     masteries desenhadas apagadas e não são caminho; identidade do nó = id base + nome (o nome é a
     identidade legível em toda exportação).</p>
+
+    <p><strong>Licença.</strong> O código desta ferramenta é
+    <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">PolyForm
+    Noncommercial 1.0.0</a>: pode usar, copiar, modificar e distribuir para fins
+    <strong>não comerciais</strong>, desde que toda cópia carregue os termos da licença (ou o link
+    deles) e a atribuição obrigatória — a linha <code>Required Notice: Copyright 2026 dupuqub
+    (https://github.com/dupuqub/poe-heat-map)</code> no topo deste arquivo. É código aberto para
+    leitura e uso não comercial (<em>source-available</em>), não “open source” no sentido OSI,
+    justamente porque o uso comercial é restrito. A licença cobre só o código da ferramenta: os
+    dados e nomes da árvore são da Grinding Gear Games e não são relicenciados aqui. Ferramenta de
+    fã, sem afiliação nem endosso da GGG. Quem continuar o projeto mantém o cabeçalho de licença
+    (SPDX + Required Notice + link) em toda cópia ou derivado.</p>
 
     <p><strong>Formato de build (dropdown).</strong> Builds são passadas pelo jogador à sua IA; a IA
     devolve este JSON e o jogador importa (aceita uma build, <code>{"build":{…}}</code> ou
@@ -561,7 +595,7 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     <code>TREE_NODES</code>/<code>TREE_EDGES</code> no formato comentado no topo do arquivo.</p>
   </div>
 </details>
-<footer>Ferramenta de fã, sem afiliação com a Grinding Gear Games. Dados e nomes da árvore: export oficial GGG 1.0.0-preview (2026-12-11). Arraste para mover, roda do mouse ou pinça para zoom.</footer>
+<footer>Ferramenta de fã, sem afiliação com a Grinding Gear Games. Dados e nomes da árvore: export oficial GGG 1.0.0-preview (2026-12-11). Código sob <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">PolyForm Noncommercial 1.0.0</a> (uso não comercial, com atribuição — ver “handoff do projeto e licença” acima). Arraste para mover, roda do mouse ou pinça para zoom.</footer>
 
 <script>
 "use strict";
