@@ -114,8 +114,8 @@ HEAT-MAP SCORING LOGIC  (see computeHeat() — keep it explainable)
   Distance falloff: final heat ×= max(0.35, 0.99 ^ pointsFromAllocation),
     where pointsFromAllocation is the BFS graph distance from the allocated
     set (or the class start when nothing is allocated).
-  Edge heat = average of its two endpoint heats; colour ramp
-    blue → teal → green → yellow → orange → red, width/alpha by heat.
+  Edge heat = average of its two endpoint heats; colour ramp dark red →
+  red → orange → yellow-white, width/alpha by heat.
   Clicking a node shows its matched keywords, score, distance and shortest
   path, so every colour on screen can be justified in words.
 
@@ -186,6 +186,45 @@ STATE EXPORT / IMPORT FORMAT  (schema "poe2-tree-state/v1")
   tree, numbered list with the next one highlighted, buildTargetOrder and
   summary.nextBuildTarget in the export. laterNotables are unnumbered.
 
+UI + PERFORMANCE (2026-12-18 investigation; identity preserved)
+  Chrome is modernised (sans UI type, serif kept for title/node names,
+  pill segmented modes, card panels, visible focus, ≥44px touch targets)
+  without removing any function, and the map identity is unchanged:
+  near-black ground, thin rings, real angles, red→orange→yellow-white
+  heat, numbered badges, breathing Attribute/suggestion. Layout: an app
+  shell (header + controls + order strip + map) fills exactly 100dvh on
+  desktop with panels below. On ≤900px the header hides, build/mode/heat
+  stay in a slim two-row bar, class start + intentions + help move into
+  the "☰ Painel" drawer, order chips become one horizontally scrolling
+  line, the legend is closed behind a "Legenda" button, and the panel
+  becomes a draggable bottom sheet (68px peek with node/state summary,
+  tap/drag to expand, auto-opens when a path confirmation is pending,
+  content inert while closed). At 390×844 the map went from ~30% of the
+  first viewport (chrome ≈590px, legend covering the rest) to a 668px
+  stage = 79% of the height (71% uncovered above the sheet peek).
+  Rendering: edges/nodes are batched into style buckets (heat colour/
+  width quantised to 20 steps, rings to 16) — whole-tree frame went from
+  14,018 strokes + 4,922 fills to 66 strokes + 9 fills (canvas paint
+  calls; JS draw time in the Node stub benchmark ~148ms → ~46ms on a
+  throttled VM, relative only). Viewport culling margin 260px → 110px
+  (Warrior zoom: 3,477 → ~1,530 nodes drawn, labels 402 → 233). While
+  the breath/radial animates, the static scene is cached offscreen and
+  each frame is one drawImage + overlay (56k canvas calls → 18; radial
+  frame 94). Pan/zoom/resize redraws coalesce via requestAnimationFrame.
+  Heat scores+irradiation cache by build/intentions and the distance
+  falloff by allocation, so selection clicks recompute no heat and
+  allocation clicks skip the scoring pass; BFS caches by allocation;
+  panel writes skip unchanged HTML and use one delegated click listener;
+  pickNode uses a spatial grid; findNotable/search/heat text are
+  precomputed indexes. Measured in the stub: renderPanel JS 15.8ms →
+  0.06ms, pickNode 1.33ms → 0.006ms, 19 findNotable scans 5.5ms →
+  0.003ms. Deliberately NOT changed: shadowBlur (only the radial, ~10
+  sets/frame — not a bottleneck), DPR cap (already 2), and the embedded
+  tree data encoding (file 651KB → 685KB with the new chrome/docs, gzip
+  165KB → 176KB; compressing the data would hurt the readable handoff
+  for little gain). Keep the batching/cache invariants when editing
+  draw(): static scene must not depend on breath/radial/hover state.
+
 HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
   1. Read this comment and the in-page "Para a próxima IA" section first.
   2. Ask the player for their exported state JSON before advising; answer
@@ -216,118 +255,171 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
 <style>
   * { box-sizing: border-box; }
   :root{
-    --bg:#0a0806; --panel:#12100c; --panel2:#1a1611; --line:#33291d;
-    --ink:#e8dcc4; --dim:#a89878; --gold:#c8a24a; --gold2:#f0d488;
+    --bg:#0a0806; --panel:#14110c; --panel2:#1d1811; --panel3:#262017;
+    --line:#3a2f20; --line-soft:rgba(200,162,74,.16);
+    --ink:#efe3c8; --dim:#b7a586; --faint:#8f7f63;
+    --gold:#c8a24a; --gold2:#f0d488; --gold-deep:#8a6a24;
     --cyan:#2dd4bf; --teal:#0e7c86; --red:#e05252; --ok:#8fd07a;
+    --radius:14px; --radius-s:10px;
+    --font-ui:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --font-serif:Georgia,"Times New Roman",serif;
+    --shadow:0 18px 44px rgba(0,0,0,.52),0 2px 10px rgba(0,0,0,.4);
+    --sheet-peek:68px;
   }
+  html{ scrollbar-color:#4a3a22 var(--bg); }
   html,body{ margin:0; background:var(--bg); color:var(--ink);
-    font:15px/1.45 Georgia,"Times New Roman",serif; }
+    font:15px/1.5 var(--font-ui); -webkit-text-size-adjust:100%; }
   body{ padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)); }
-  button,select,input,summary{ min-height:38px; font:inherit; font-size:14px; }
+  ::selection{ background:rgba(200,162,74,.35); }
+  button,select,input,summary{ min-height:40px; font:inherit; font-size:14px; }
   button{ background:var(--panel2); color:var(--ink); border:1px solid var(--line);
-    border-radius:8px; padding:7px 12px; cursor:pointer; }
-  button:hover{ border-color:var(--gold); }
-  button.primary{ background:#3a2c14; border-color:var(--gold); color:var(--gold2); }
-  button[aria-pressed="true"]{ background:#3a2c14; border-color:var(--gold); color:var(--gold2); }
-  select,input[type="search"],textarea{ background:#100d0a; color:var(--ink);
-    border:1px solid var(--line); border-radius:8px; padding:7px 10px; }
-  label{ font-size:13px; color:var(--dim); }
-  header{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center;
-    padding:9px 14px; border-bottom:1px solid var(--line); background:#0d0b08; }
-  header h1{ margin:0; font-size:15px; letter-spacing:.06em; color:var(--gold2);
-    font-variant:small-caps; font-weight:normal; white-space:nowrap; }
+    border-radius:var(--radius-s); padding:8px 13px; cursor:pointer;
+    touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+    transition:border-color .15s ease,background .15s ease,color .15s ease,transform .08s ease; }
+  button:hover{ border-color:var(--gold); background:var(--panel3); }
+  button:active{ transform:scale(.98); }
+  button.primary{ background:linear-gradient(180deg,#d9b45c,#b28a34); border-color:#e5c87c;
+    color:#1c1405; font-weight:650; }
+  button.primary:hover{ background:linear-gradient(180deg,#e8c66e,#c29a3e); }
+  button[aria-pressed="true"]{ background:linear-gradient(180deg,#43331a,#332712);
+    border-color:var(--gold); color:var(--gold2); }
+  button:disabled{ opacity:.42; cursor:default; transform:none; }
+  button:disabled:hover{ border-color:var(--line); background:var(--panel2); }
+  :focus-visible{ outline:2px solid var(--gold2); outline-offset:2px; }
+  select,input[type="search"],textarea{ background:#100d09; color:var(--ink);
+    border:1px solid var(--line); border-radius:var(--radius-s); padding:8px 11px;
+    transition:border-color .15s ease,box-shadow .15s ease; }
+  select:hover,input[type="search"]:hover,textarea:hover{ border-color:#57452a; }
+  select:focus,input[type="search"]:focus,textarea:focus{ border-color:var(--gold);
+    box-shadow:0 0 0 3px rgba(200,162,74,.18); outline:none; }
+  label{ font-size:12.5px; color:var(--dim); letter-spacing:.04em; }
+  /* App shell: chrome + map fill exactly one viewport; panels below. */
+  .shell{ display:flex; flex-direction:column; height:100dvh; min-height:0; }
+  header{ display:flex; flex-wrap:wrap; gap:4px 16px; align-items:baseline; flex:none;
+    padding:10px 16px 8px; border-bottom:1px solid var(--line-soft);
+    background:rgba(13,11,8,.92); }
+  header h1{ margin:0; font-family:var(--font-serif); font-size:17px; letter-spacing:.07em;
+    color:var(--gold2); font-variant:small-caps; font-weight:normal; white-space:nowrap; }
   header .hint{ color:var(--dim); font-size:12.5px; }
-  .controls{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center;
-    padding:8px 14px; border-bottom:1px solid var(--line); background:#0d0b08; }
-  .controls .field{ flex-direction:row; align-items:center; gap:7px; }
-  .controls label{ letter-spacing:.05em; }
-  #heatToggle{ border-radius:999px; }
-  #heatToggle[aria-pressed="true"]{ background:#2a1608; border-color:#c2611d; color:#f5a63c; }
-  .order-strip{ display:flex; flex-wrap:wrap; gap:6px; align-items:center;
-    padding:7px 14px; border-bottom:1px solid var(--line); background:#0a0806;
-    font-size:13px; color:var(--dim); }
-  .order-strip .chip-btn{ border-radius:999px; padding:4px 11px; min-height:32px;
-    font-size:13px; background:#14110d; }
-  .order-strip .chip-btn.next{ border-color:var(--cyan); color:var(--cyan);
-    background:rgba(20,60,58,.45); }
-  .order-strip .chip-btn.done{ opacity:.55; }
+  .controls{ position:relative; flex:none; border-bottom:1px solid var(--line-soft);
+    background:rgba(13,11,8,.92); padding:8px 16px; }
+  .bar-main,.bar-more{ display:contents; }
+  .controls-inner{ display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; }
+  .controls .field{ flex-direction:row; align-items:center; gap:8px; }
+  .field-build{ order:1; } .field-class{ order:2; } .field-mode{ order:3; }
+  .field-heat{ order:4; } .field-intentions{ order:5; }
+  .controls label{ letter-spacing:.06em; font-size:11.5px; text-transform:uppercase; }
   .field{ display:flex; flex-direction:column; gap:4px; }
-  .seg{ display:flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; }
-  .seg button{ border:0; border-radius:0; }
-  .seg button + button{ border-left:1px solid var(--line); }
-  .intentions{ display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; }
-  .intentions label{ display:inline-flex; gap:6px; align-items:center; min-height:38px;
-    color:var(--ink); font-size:13.5px; cursor:pointer; }
-  .intentions input{ width:18px; height:18px; accent-color:var(--gold); }
-  main{ display:block; }
-  #stage{ position:relative; height:calc(100dvh - 184px); min-height:470px;
-    background:radial-gradient(1200px 820px at 50% 46%,#14100b 0%,#0a0806 72%); }
+  #menuBtn{ display:none; }
+  .bar-help{ display:none; order:6; }
+  #heatToggle{ border-radius:999px; }
+  #heatToggle[aria-pressed="true"]{ background:linear-gradient(180deg,#4a2410,#331708);
+    border-color:#d2691e; color:#ffb154; }
+  .seg{ display:flex; gap:3px; padding:3px; background:#100d09;
+    border:1px solid var(--line); border-radius:999px; }
+  .seg button{ border:1px solid transparent; border-radius:999px; background:transparent;
+    min-height:34px; padding:5px 15px; color:var(--dim); }
+  .seg button:hover{ color:var(--ink); background:var(--panel2); }
+  .seg button[aria-pressed="true"]{ background:linear-gradient(180deg,#d9b45c,#b28a34);
+    border-color:#e5c87c; color:#1c1405; font-weight:650; }
+  .intentions{ display:flex; flex-wrap:wrap; gap:4px 6px; align-items:center; }
+  .intentions label{ display:inline-flex; gap:7px; align-items:center; min-height:36px;
+    color:var(--ink); font-size:13.5px; letter-spacing:0; text-transform:none; cursor:pointer;
+    padding:4px 10px 4px 8px; border-radius:999px; border:1px solid transparent;
+    transition:background .15s ease,border-color .15s ease; }
+  .intentions label:hover{ background:var(--panel2); }
+  .intentions label:has(input:checked){ background:#2c2110; border-color:var(--gold-deep);
+    color:var(--gold2); }
+  .intentions input{ width:18px; height:18px; margin:0; accent-color:var(--gold); }
+  .order-strip{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; flex:none;
+    padding:7px 16px; border-bottom:1px solid var(--line-soft); background:#0c0a07;
+    font-size:13px; color:var(--dim); font-variant-numeric:tabular-nums; }
+  .order-strip .chip-btn{ border-radius:999px; padding:5px 12px; min-height:34px;
+    font-size:13px; background:#16130e; white-space:nowrap; }
+  .order-strip .chip-btn.next{ border-color:var(--cyan); color:var(--cyan);
+    background:rgba(13,60,57,.55); font-weight:650; }
+  .order-strip .chip-btn.done{ opacity:.55; }
+  main{ display:flex; flex:1; min-height:0; }
+  #stage{ position:relative; flex:1; min-height:min(440px,62dvh); overflow:hidden;
+    background:radial-gradient(1200px 820px at 50% 46%,#171209 0%,#0a0806 72%); }
+  #stage::after{ content:""; position:absolute; inset:0; pointer-events:none;
+    box-shadow:inset 0 0 120px rgba(0,0,0,.55); }
   #tree{ position:absolute; inset:0; width:100%; height:100%; display:block;
     touch-action:none; cursor:grab; }
   #tree:active{ cursor:grabbing; }
-  .stage-tools{ position:absolute; right:10px; bottom:12px; display:flex; gap:7px; flex-wrap:wrap;
-    justify-content:flex-end; }
-  .stage-tools button{ border-radius:999px; background:rgba(18,15,11,.88); font-size:13px; }
-  .zoom-tools{ position:absolute; right:10px; top:14px; display:flex; flex-direction:column; gap:7px; }
-  .zoom-tools button{ width:38px; height:38px; min-height:38px; border-radius:50%; padding:0;
-    background:rgba(18,15,11,.88); font-size:17px; line-height:1; }
-  .legend{ position:absolute; left:12px; bottom:12px; background:rgba(12,10,7,.82);
-    border:1px solid rgba(51,41,29,.8); border-radius:8px; padding:8px 11px; font-size:12px;
-    color:var(--dim); width:248px; max-width:calc(100vw - 24px); }
-  .legend b{ color:var(--ink); font-weight:normal; }
-  .heatbar{ height:7px; border-radius:4px; margin:2px 0 5px;
+  .stage-tools{ position:absolute; right:12px; bottom:14px; z-index:5; display:flex; gap:7px;
+    flex-wrap:wrap; justify-content:flex-end; }
+  .stage-tools button{ border-radius:999px; font-size:13px;
+    background:rgba(20,16,11,.88); backdrop-filter:blur(8px); }
+  .zoom-tools{ position:absolute; right:12px; top:14px; z-index:5; display:flex;
+    flex-direction:column; gap:7px; }
+  .zoom-tools button{ width:42px; height:42px; min-height:42px; border-radius:50%; padding:0;
+    background:rgba(20,16,11,.88); backdrop-filter:blur(8px); font-size:17px; line-height:1; }
+  #legendBtn{ display:none; }
+  .legend{ position:absolute; left:12px; bottom:14px; z-index:5;
+    background:rgba(14,11,8,.86); backdrop-filter:blur(10px);
+    border:1px solid var(--line); border-radius:var(--radius); padding:10px 13px;
+    font-size:12px; line-height:1.55; color:var(--dim); width:262px;
+    max-width:calc(100vw - 24px); box-shadow:var(--shadow); }
+  .legend b{ color:var(--ink); font-weight:600; }
+  .heatbar{ height:7px; border-radius:4px; margin:2px 0 6px;
     background:linear-gradient(90deg,#4a120a,#8c2010,#c44012,#e86e1c,#f5a636,#ffd66e,#fff4c8); }
-  aside{ display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
-    gap:6px 30px; border-top:1px solid var(--line); background:var(--panel);
-    padding:16px 18px 22px; }
-  aside section{ min-width:0; }
-  aside h2{ font-size:15px; font-variant:small-caps; letter-spacing:.05em;
-    color:var(--gold2); margin:18px 0 8px; }
+  #sheetHandle{ display:none; }
+  aside{ display:grid; grid-template-columns:repeat(auto-fit,minmax(310px,1fr));
+    gap:14px; border-top:1px solid var(--line-soft);
+    background:linear-gradient(180deg,#100d09,#0a0806); padding:18px; }
+  aside section{ min-width:0; background:linear-gradient(180deg,var(--panel),#100d09);
+    border:1px solid var(--line-soft); border-radius:16px; padding:16px 18px 18px;
+    box-shadow:0 10px 28px rgba(0,0,0,.35); }
+  aside h2{ font-family:var(--font-serif); font-size:15px; font-variant:small-caps;
+    letter-spacing:.06em; color:var(--gold2); margin:20px 0 9px; font-weight:normal; }
   aside h2:first-child{ margin-top:0; }
-  #nodeName{ font-size:20px; color:var(--gold2); margin:0; }
-  #nodeKind{ color:var(--dim); font-size:13px; margin:2px 0 8px; }
+  #nodeName{ font-family:var(--font-serif); font-size:22px; color:var(--gold2); margin:0; }
+  #nodeKind{ color:var(--dim); font-size:13px; margin:3px 0 9px; }
   #nodeStats{ margin:0 0 10px; padding-left:18px; }
   #nodeStats li{ margin:2px 0; }
-  .kv{ font-size:13.5px; color:var(--dim); margin:3px 0; }
-  .kv b{ color:var(--ink); font-weight:normal; }
-  .row{ display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+  .kv{ font-size:13.5px; color:var(--dim); margin:4px 0; }
+  .kv b{ color:var(--ink); font-weight:600; }
+  .row{ display:flex; flex-wrap:wrap; gap:8px; margin:11px 0; }
   .chip{ display:inline-block; border:1px solid var(--line); border-radius:999px;
-    padding:2px 9px; margin:2px 3px 2px 0; font-size:12.5px; background:#100d0a; }
-  .chip.neg{ color:#e89a9a; }
+    padding:2px 10px; margin:2px 3px 2px 0; font-size:12.5px; background:#100d09; }
+  .chip.neg{ color:#f0a3a3; }
   ul.plain{ list-style:none; margin:0; padding:0; }
   ul.plain li{ margin:0 0 6px; }
-  ul.plain button{ width:100%; text-align:left; }
-  .dist{ color:var(--cyan); }
+  ul.plain button{ width:100%; text-align:left; border-radius:12px; }
+  .dist{ color:var(--cyan); font-variant-numeric:tabular-nums; }
   #searchResults button{ width:100%; text-align:left; margin-top:6px; }
   textarea{ width:100%; min-height:110px; font-family:ui-monospace,Menlo,Consolas,monospace;
-    font-size:12px; }
+    font-size:12px; resize:vertical; }
   #msg{ font-size:13px; color:var(--ok); min-height:20px; margin:6px 0 0; }
-  #msg.err{ color:#e89a9a; }
-  details{ border-top:1px solid var(--line); padding:14px 16px 26px; background:#100d0a; }
-  details summary{ cursor:pointer; color:var(--gold2); font-variant:small-caps;
-    letter-spacing:.05em; font-size:16px; padding:6px 0; }
-  details .cols{ max-width:860px; color:#cfc2a4; font-size:14px; }
-  details pre{ background:#0a0806; border:1px solid var(--line); border-radius:10px;
-    padding:12px; overflow:auto; white-space:pre-wrap; word-break:break-word; font-size:12px; line-height:1.5; }
+  #msg.err{ color:#f0a3a3; }
+  details{ border-top:1px solid var(--line-soft); padding:14px 18px 26px; background:#0e0c09; }
+  details summary{ cursor:pointer; color:var(--gold2); font-family:var(--font-serif);
+    font-variant:small-caps; letter-spacing:.05em; font-size:16px; padding:8px 0; }
+  details .cols{ max-width:860px; color:#d8c9a8; font-size:14px; }
+  details pre{ background:#0a0806; border:1px solid var(--line); border-radius:12px;
+    padding:12px; overflow:auto; white-space:pre-wrap; word-break:break-word;
+    font-size:12px; line-height:1.5; }
   details code{ color:var(--gold2); }
   details a, footer a{ color:var(--gold2); }
-  footer{ padding:0 16px 22px; color:var(--dim); font-size:12.5px; background:#100d0a; }
+  footer{ padding:0 18px 24px; color:var(--dim); font-size:12.5px; background:#0e0c09; }
   .order-badge{ display:inline-flex; align-items:center; justify-content:center;
-    width:22px; height:22px; border-radius:50%; background:var(--teal);
-    border:1px solid #0a0a08; color:#fff; margin-right:8px;
-    font-size:13px; vertical-align:-6px; }
-  ul.plain li.next button{ border-color:var(--gold); background:#2a2113; color:var(--gold2); }
+    width:23px; height:23px; border-radius:50%; background:var(--teal);
+    border:1px solid #0a0a08; color:#fff; margin-right:9px;
+    font-size:13px; vertical-align:-6px; font-variant-numeric:tabular-nums; }
+  ul.plain li.next button{ border-color:var(--gold); background:#2c2110; color:var(--gold2); }
   ul.plain li.done button{ opacity:.62; }
-  .subhead{ font-size:13px; color:var(--dim); margin:12px 0 6px; font-variant:small-caps; letter-spacing:.05em; }
-  .preview{ border:1px solid var(--gold); border-radius:10px; padding:10px 12px;
-    margin:10px 0; background:#211a10; }
-  .preview p{ margin:0 0 8px; font-size:13.5px; }
+  .subhead{ font-size:12.5px; color:var(--dim); margin:14px 0 7px;
+    text-transform:uppercase; letter-spacing:.07em; }
+  .preview{ border:1px solid var(--gold-deep); border-radius:var(--radius);
+    padding:12px 14px; margin:11px 0; background:linear-gradient(180deg,#2a2010,#211a10); }
+  .preview p{ margin:0 0 9px; font-size:13.5px; }
   .preview .row{ margin:0; }
   .attr-choice{ margin:10px 0; }
-  .attr-btns{ display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
-  .attr-btns button{ padding:6px 10px; min-height:36px; }
+  .attr-btns{ display:flex; flex-wrap:wrap; gap:6px; margin-top:7px; }
+  .attr-btns button{ padding:6px 11px; min-height:38px; border-radius:999px; }
   .attr-row{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:0 0 8px; }
-  .attr-row .attr-name{ flex:1 1 140px; text-align:left; }
+  .attr-row .attr-name{ flex:1 1 150px; text-align:left; }
   .attr-row .attr-btns{ margin-top:0; }
   .unset{ color:#e8b34a; }
   .attr-dot{ display:inline-block; width:10px; height:10px; border-radius:50%;
@@ -341,63 +433,159 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
       box-shadow:0 0 2px 0 rgba(232,179,74,.45); }
     50%{ transform:scale(1.3); opacity:1;
       box-shadow:0 0 10px 4px rgba(232,179,74,.75); } }
-  button:disabled{ opacity:.45; cursor:default; }
-  #lastAction{ font-size:13px; color:var(--dim); background:#100d0a;
-    border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  #lastAction{ font-size:13px; color:#d8c9a8; background:#100d09;
+    border:1px solid var(--line-soft); border-radius:12px; padding:10px 12px; }
+  @media (prefers-reduced-motion:reduce){
+    button,select,input,textarea,.intentions label{ transition:none; }
+    button:active{ transform:none; }
+    /* the Attribute breath keeps animating: it is the requested cue */
+  }
+  /* ── Mobile: map first. Slim top bars, one-line order strip, controls in
+        a collapsible drawer, legend closed, panel as a bottom sheet. ── */
   @media (max-width:900px){
-    #stage{ height:60dvh; min-height:420px; }
-    .legend{ width:205px; font-size:11.5px; }
-    header .hint{ display:none; }
-    header{ padding:7px 10px; }
-    .controls{ padding:7px 10px; gap:7px 10px; }
-    .controls select{ max-width:172px; }
-    .controls .field > label{ display:none; }
-    .controls .field:first-child > label{ display:inline; }
-    .intentions{ gap:2px 10px; }
-    .intentions label{ min-height:32px; font-size:13px; }
-    .order-strip{ padding:6px 10px; gap:5px; }
-    .order-strip .chip-btn{ min-height:30px; padding:3px 9px; font-size:12.5px; }
+    body{ padding-bottom:calc(var(--sheet-peek) +
+      max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))); }
+    header{ display:none; } /* shell chrome already titles the page */
+    .controls{ padding:8px 10px; }
+    .controls-inner{ display:block; }
+    .bar-main{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .bar-main .field{ gap:0; }
+    .bar-main .field > label{ display:none; }
+    .field-build{ flex:1 1 150px; min-width:0; }
+    .field-build select{ width:100%; min-height:44px; font-size:15px; }
+    #menuBtn{ display:inline-flex; align-items:center; gap:7px; min-height:44px;
+      border-radius:999px; padding:8px 15px; font-weight:600; }
+    body.controls-open #menuBtn{ border-color:var(--gold); color:var(--gold2);
+      background:#2c2110; }
+    .field-mode{ flex:1 1 auto; }
+    .field-mode .seg{ width:100%; }
+    .field-mode .seg button{ flex:1; min-height:44px; padding:6px 8px; font-size:14px; }
+    #heatToggle{ min-height:44px; padding:8px 14px; }
+    .bar-more{ display:none; }
+    body.controls-open .bar-more{ display:flex; flex-direction:column; gap:12px;
+      position:absolute; top:calc(100% + 1px); left:0; right:0; z-index:40;
+      padding:14px; background:rgba(16,13,9,.97); backdrop-filter:blur(14px);
+      border-bottom:1px solid var(--line); box-shadow:var(--shadow);
+      max-height:calc(100dvh - 170px); overflow-y:auto; }
+    .bar-more .field{ flex-direction:column; align-items:stretch; gap:6px; }
+    .bar-more .field > label{ display:block; }
+    .bar-more select{ min-height:44px; width:100%; }
+    .bar-more .intentions{ gap:6px; }
+    .bar-more .intentions input{ min-height:0; }
+    .bar-more .intentions label{ min-height:44px; border:1px solid var(--line-soft);
+      padding:6px 13px 6px 10px; font-size:14px; }
+    .bar-help{ display:block; margin:0; color:var(--dim); font-size:13px; line-height:1.55; }
+    .order-strip{ flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden;
+      padding:6px 10px; gap:6px; scrollbar-width:none;
+      -webkit-overflow-scrolling:touch;
+      mask-image:linear-gradient(90deg,#000 92%,transparent); }
+    .order-strip::-webkit-scrollbar{ display:none; }
+    .order-strip > span{ flex:none; }
+    .order-strip .chip-btn{ flex:none; min-height:44px; padding:8px 14px; font-size:13.5px; }
+    #stage{ min-height:0; }
+    .zoom-tools{ top:10px; right:10px; }
+    .zoom-tools button{ width:44px; height:44px; min-height:44px; }
+    .stage-tools{ right:10px; bottom:calc(var(--sheet-peek) + 12px); }
+    .stage-tools button{ min-height:44px; }
+    #legendBtn{ display:inline-flex; align-items:center; position:absolute; z-index:6;
+      left:10px; bottom:calc(var(--sheet-peek) + 12px); min-height:44px;
+      border-radius:999px; background:rgba(20,16,11,.9); backdrop-filter:blur(8px); }
+    .legend{ display:none; left:10px; width:min(300px,calc(100vw - 20px));
+      bottom:calc(var(--sheet-peek) + 64px); font-size:12.5px; }
+    .legend.open{ display:block; }
+    /* Bottom sheet: peek bar always visible, drag/tap to expand. */
+    aside{ position:fixed; left:0; right:0; bottom:0; z-index:50;
+      display:block; padding:0 12px calc(18px +
+        max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      background:rgba(17,14,10,.97); backdrop-filter:blur(16px);
+      border-top:1px solid var(--line); border-radius:20px 20px 0 0;
+      box-shadow:0 -18px 44px rgba(0,0,0,.55);
+      max-height:76dvh; overflow:hidden;
+      transform:translateY(calc(100% - var(--sheet-peek) -
+        max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))));
+      transition:transform .28s cubic-bezier(.32,.72,.24,1); }
+    aside.sheet-open{ transform:translateY(0); overflow-y:auto;
+      overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+    aside section{ margin:0 0 12px; }
+    #sheetHandle{ display:flex; align-items:center; gap:10px; width:100%;
+      min-height:var(--sheet-peek); padding:10px 6px 8px; background:none; border:0;
+      border-radius:0; text-align:left; touch-action:none; cursor:grab; }
+    #sheetHandle:active{ transform:none; cursor:grabbing; }
+    #sheetHandle .grip{ position:absolute; top:7px; left:50%; transform:translateX(-50%);
+      width:44px; height:5px; border-radius:3px; background:#57452a; }
+    #sheetSummary{ flex:1; min-width:0; font-size:13.5px; color:var(--ink);
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-top:6px; }
+    #sheetSummary b{ color:var(--gold2); font-weight:650; }
+    #sheetChevron{ flex:none; color:var(--dim); font-size:18px; padding-top:6px;
+      transition:transform .28s ease; }
+    aside.sheet-open #sheetChevron{ transform:rotate(180deg); }
+    button,select,input[type="search"]{ min-height:44px; }
+    .attr-btns button{ min-height:44px; }
+    aside{ font-size:15px; }
+    details,footer{ padding-left:14px; padding-right:14px; }
+  }
+  @media print{
+    .shell{ height:auto; }
+    #stage{ min-height:60vh; }
+    aside{ position:static; transform:none; max-height:none; overflow:visible; }
+    #sheetHandle,#legendBtn,#menuBtn{ display:none !important; }
+    .legend{ display:block; position:static; }
   }
 </style>
 </head>
 <body>
+<div class="shell">
 <header>
   <h1>PoE2 Skill Tree</h1>
   <span class="hint">árvore passiva real (GGG 1.0.0-preview) · clique num anel para marcar onde você está e para onde vai · arraste, roda do mouse ou pinça para zoom · autosave neste navegador · exporte o estado em JSON e cole na conversa com a sua IA · botão direito num nó marcado desabilita</span>
 </header>
 
 <div class="controls">
-  <div class="field">
-    <label for="buildSelect">BUILD</label>
-    <select id="buildSelect"></select>
-  </div>
-  <div class="field">
-    <label for="classSelect">Início de classe</label>
-    <select id="classSelect"></select>
-  </div>
-  <div class="field">
-    <label>Modo de clique</label>
-    <div class="seg" role="group" aria-label="Modo de clique">
-      <button id="modeAlloc" aria-pressed="true">Alocar</button>
-      <button id="modeTarget" aria-pressed="false">Alvo</button>
-      <button id="modeLook" aria-pressed="false">Olhar</button>
+ <div class="controls-inner">
+  <div class="bar-main">
+    <div class="field field-build">
+      <label for="buildSelect">BUILD</label>
+      <select id="buildSelect" aria-label="Build"></select>
     </div>
+    <div class="field field-mode">
+      <label>Modo de clique</label>
+      <div class="seg" role="group" aria-label="Modo de clique">
+        <button id="modeAlloc" aria-pressed="true">Alocar</button>
+        <button id="modeTarget" aria-pressed="false">Alvo</button>
+        <button id="modeLook" aria-pressed="false">Olhar</button>
+      </div>
+    </div>
+    <div class="field field-heat">
+      <button id="heatToggle" aria-pressed="true">Calor de sinergia</button>
+    </div>
+    <button id="menuBtn" aria-expanded="false" aria-controls="barMore" aria-label="Mais controles: início de classe, intenções e ajuda">☰ Painel</button>
   </div>
-  <div class="field">
-    <button id="heatToggle" aria-pressed="true">Calor de sinergia</button>
+  <div class="bar-more" id="barMore">
+    <div class="field field-class">
+      <label for="classSelect">Início de classe</label>
+      <select id="classSelect" aria-label="Início de classe"></select>
+    </div>
+    <div class="field field-intentions">
+      <label>Intenções (somam à build)</label>
+      <div class="intentions" id="intentions" role="group" aria-label="Intenções que somam à build"></div>
+    </div>
+    <p class="bar-help">Árvore passiva real (GGG 1.0.0-preview). Toque num anel para marcar
+      onde você está e para onde vai; arraste com um dedo para mover e pinça para zoom.
+      O painel de baixo mostra o nó, a ordem da build e o seu estado — arraste a alça
+      para abrir. Autosave neste navegador; exporte o estado em JSON e cole na conversa
+      com a sua IA. Nó Attribute sem escolha respira dourado: toque nele e escolha a
+      bolinha em X em volta do nó (a cinza ✕ desabilita).</p>
   </div>
-  <div class="field">
-    <label>Intenções (somam à build)</label>
-    <div class="intentions" id="intentions"></div>
-  </div>
+ </div>
 </div>
 
 <div class="order-strip" id="orderStrip" aria-label="Ordem de pegar dos notáveis-alvo da build"></div>
 
 <main>
   <section id="stage" aria-label="Árvore passiva clicável">
-    <canvas id="tree"></canvas>
-    <div class="legend" aria-hidden="true">
+    <canvas id="tree" tabindex="0" role="img" aria-label="Mapa clicável da árvore passiva. Arraste para mover, roda do mouse ou pinça para zoom, clique num nó para marcar. Os painéis abaixo do mapa têm as mesmas ações em botões."></canvas>
+    <button id="legendBtn" aria-expanded="false" aria-controls="legend">Legenda</button>
+    <div class="legend" id="legend" role="note" aria-label="Legenda do mapa">
       <div class="heatbar"></div>
       sinergia fraca → forte · esfria com a distância
       <br><span style="color:#ffd977">●</span> alocado ·
@@ -420,8 +608,15 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
       <button id="zoomStart">Início da classe</button>
     </div>
   </section>
+</main>
+</div>
 
-  <aside>
+  <aside id="panel" aria-label="Painel do nó, build e estado">
+   <button id="sheetHandle" aria-expanded="false" aria-controls="panel" aria-label="Abrir ou fechar o painel do nó e do estado">
+     <span class="grip" aria-hidden="true"></span>
+     <span id="sheetSummary">Painel</span>
+     <span id="sheetChevron" aria-hidden="true">⌃</span>
+   </button>
    <section>
     <h2>Nó selecionado</h2>
     <p id="nodeName">Nenhum nó</p>
@@ -491,7 +686,6 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
       e, se quiser, uma build JSON para você importar aqui (importar substitui e já salva).</p>
    </section>
   </aside>
-</main>
 
 <details id="handoff">
   <summary>Para a próxima IA / handoff do projeto e licença</summary>
@@ -578,6 +772,36 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     esfria com a distância em pontos a partir da alocação (<code>×max(0.35, 0.99^distância)</code>).
     Clicar num nó mostra keywords que casaram, score, distância e caminho mais curto — toda cor na
     tela tem justificativa em palavras.</p>
+
+    <p><strong>UI moderna + mobile + desempenho (investigação de 2026-12-18).</strong>
+    O chrome foi modernizado sem remover função nenhuma e sem mexer na identidade do mapa
+    (fundo quase-preto, anéis finos, ângulos reais, calor vermelho→laranja→amarelo-branco,
+    badges numerados, respiro): tipografia sans na interface e serifada no título/nomes,
+    modos em pílula, painéis em cartões, foco visível, alvos de toque ≥44px. No desktop,
+    cabeçalho + controles + ordem + mapa ocupam exatamente 100dvh e os painéis ficam abaixo.
+    No celular (≤900px) o mapa manda: build/modo/calor numa barra fina de duas linhas, início
+    de classe + intenções + ajuda na gaveta “☰ Painel”, chips de ordem numa faixa horizontal
+    rolável de uma linha, legenda fechada atrás do botão “Legenda” e o painel vira uma
+    <em>bottom sheet</em> arrastável (peek de 68px com resumo do nó/estado, toque ou arraste
+    para abrir, abre sozinha quando há confirmação de caminho pendente). Em 390×844 o mapa
+    saiu de ~30% da primeira tela (chrome ≈590px e a legenda cobrindo o resto) para um palco
+    de 668px = <strong>79% da altura</strong> (71% descoberto acima do peek).
+    Desempenho, medido antes/depois num benchmark com canvas stub (contagem de operações é o
+    dado duro; tempos de JS são relativos, VM estrangulada): desenho da árvore inteira de
+    <strong>14.018 strokes + 4.922 fills para 66 strokes + 9 fills</strong> por batching em
+    baldes de estilo (cor/largura do calor quantizadas em 20 passos, anéis em 16), JS do
+    frame ~148ms → ~46ms; margem de culling 260px → 110px (zoom Warrior: 3.477 → ~1.530 nós
+    desenhados, labels 402 → 233); o respiro/radial redesenha só um <code>drawImage</code> da
+    cena estática em cache + overlay (56 mil chamadas canvas → 18 por frame; com radial, 94);
+    pan/zoom/resize coalescidos via <code>requestAnimationFrame</code>; calor com cache em
+    duas camadas (score+irradiação por build/intenções, falloff por alocação — clique de
+    seleção não recomputa calor); BFS com cache por alocação; painel sem reescrever HTML
+    igual e com um único listener delegado; <code>pickNode</code> com grade espacial
+    (1,33ms → 0,006ms); índices pré-computados para busca/notáveis/texto do calor
+    (renderPanel JS 15,8ms → 0,06ms no stub). <strong>Não</strong> foi mexido, por falta de
+    evidência de gargalo: <code>shadowBlur</code> (só no radial, ~10 sets/frame), cap de DPR
+    (já era 2) e a codificação dos dados da árvore (arquivo 651KB → 685KB com o chrome/docs
+    novos, gzip 165KB → 176KB; comprimir os dados prejudicaria este handoff legível).</p>
 
     <p><strong>Estado exportado</strong> (schema <code>poe2-tree-state/v1</code>):</p>
     <pre>{
@@ -811,22 +1035,90 @@ for (i = 0; i < TREE_EDGES.length; i++) {
   var a = TREE_EDGES[i][0], b = TREE_EDGES[i][1];
   adj[a].push(b); adj[b].push(a);
 }
-function kind(idx) { return TREE_NODES[idx][3]; }
-function nodeName(idx) {
-  var n = TREE_NODES[idx];
-  if (n[3] === 5) { for (var k = 0; k < CLASS_STARTS.length; k++) if (CLASS_STARTS[k].id === n[0]) return CLASS_STARTS[k].label + " (início)"; }
-  return n[4];
+/* Precomputed indexes (built once at boot): typed coordinate/kind arrays,
+   cached display names, lowercase search/heat text with per-stat-line
+   magnitudes, first notable by name, and the drawable edge list (mastery
+   spokes excluded, long-edge arc control points resolved). draw(),
+   computeHeat(), search and the panel then never redo string work,
+   hypot() or linear name scans per frame/keystroke/render. */
+var nodeX = new Float64Array(N), nodeY = new Float64Array(N),
+  nodeKind = new Uint8Array(N), nodeIsAttr = new Uint8Array(N),
+  nodeNames = [], nameLower = [], statsLower = [],
+  hayLower = [], hayShield = [], statLines = [], notableByName = {};
+for (i = 0; i < N; i++) {
+  var nd0 = TREE_NODES[i];
+  nodeX[i] = nd0[1]; nodeY[i] = nd0[2]; nodeKind[i] = nd0[3];
+  nodeNames[i] = nd0[4];
+  if (nd0[3] === 5) for (var cs0 = 0; cs0 < CLASS_STARTS.length; cs0++)
+    if (CLASS_STARTS[cs0].id === nd0[0])
+      nodeNames[i] = CLASS_STARTS[cs0].label + " (início)";
+  nameLower[i] = nd0[4].toLowerCase();
+  statsLower[i] = nd0[5].toLowerCase();
+  hayLower[i] = (nd0[4] + " " + nd0[5]).toLowerCase();
+  hayShield[i] = hayLower[i].split("energy shield").join(" ");
+  nodeIsAttr[i] = (nd0[4] === "Attribute" &&
+    nd0[5].indexOf("any Attribute") >= 0) ? 1 : 0;
+  if (nd0[3] === 1 && notableByName[nd0[4]] === undefined)
+    notableByName[nd0[4]] = i;
+  statLines[i] = nd0[5] ? nd0[5].split("; ").map(function (line) {
+    var low = line.toLowerCase(), nums = low.match(/\d+(\.\d+)?/g), mag = 0;
+    if (nums) for (var q = 0; q < nums.length; q++)
+      mag = Math.max(mag, parseFloat(nums[q]));
+    return { text: low, shield: low.split("energy shield").join(" "), mag: mag };
+  }) : [];
 }
+/* Drawable edges [ia, ib, ctrlX, ctrlY] (ctrl NaN = straight line).
+   Edges ending at a mastery (kind 4) are NOT drawn — 738 of 5,919: in
+   game the mastery centre is cluster background art with no connecting
+   line, and straight spokes would invent fake paths. Long travel edges
+   (>800 units, 241, almost all Attribute↔Attribute) bow away from the
+   tree centre as quadratic arcs, like the game's orbit arcs. The graph
+   and distances keep using every TREE_EDGES entry; this is rendering. */
+var drawEdges = [], drawEdgeIndex = {};
+for (i = 0; i < TREE_EDGES.length; i++) {
+  var ea = TREE_EDGES[i][0], eb = TREE_EDGES[i][1];
+  if (nodeKind[ea] === 4 || nodeKind[eb] === 4) continue;
+  var edx = nodeX[eb] - nodeX[ea], edy = nodeY[eb] - nodeY[ea];
+  var elen = Math.hypot(edx, edy);
+  var emx = (nodeX[ea] + nodeX[eb]) / 2, emy = (nodeY[ea] + nodeY[eb]) / 2;
+  var emr = Math.hypot(emx, emy), ecx = NaN, ecy = NaN;
+  if (elen > 800 && emr > 1) {
+    var eoff = Math.min(0.24 * elen, 440);
+    ecx = emx + emx / emr * eoff; ecy = emy + emy / emr * eoff;
+  }
+  drawEdgeIndex[ea < eb ? ea * N + eb : eb * N + ea] = drawEdges.length;
+  drawEdges.push([ea, eb, ecx, ecy]);
+}
+var edgeHeat = new Float32Array(drawEdges.length); /* pow(avg heat,.68) per drawable edge, refreshed by computeHeat */
+/* Spatial grid (500-unit cells) so pickNode checks a few dozen nearby
+   nodes instead of scanning all 4,915 on every click/tap. */
+var GRID_CELL = 500, nodeGrid = {};
+for (i = 0; i < N; i++) {
+  var gkey = (Math.floor(nodeX[i] / GRID_CELL) + 64) * 128 +
+             (Math.floor(nodeY[i] / GRID_CELL) + 64);
+  (nodeGrid[gkey] || (nodeGrid[gkey] = [])).push(i);
+}
+function kind(idx) { return nodeKind[idx]; }
+function nodeName(idx) { return nodeNames[idx]; }
 function startIndex() { return idToIndex[state.classStartId]; }
 function traversable(idx) { // masteries and other class starts are not path nodes
   var k = kind(idx);
   return k !== 4 && (k !== 5 || idx === startIndex());
 }
-/* BFS from allocated set + class start. Returns {dist, prev} arrays. */
+/* BFS from allocated set + class start. Returns {dist, prev} arrays.
+   Cached by (classStart + allocated set): draw, panel, path preview and
+   export all read the same result instead of re-running BFS 4x per
+   refresh. Callers must not mutate the returned arrays. */
+var bfsCacheKey = null, bfsCacheResult = null;
+function allocKey() {
+  return state.classStartId + "|" + Object.keys(state.allocated).join(",");
+}
 function bfs() {
+  var key = allocKey();
+  if (key === bfsCacheKey) return bfsCacheResult;
   var dist = new Array(N).fill(-1), prev = new Array(N).fill(-1), q = [];
   var root = startIndex(); dist[root] = 0; q.push(root);
-  for (var key in state.allocated) { var idx = +key; if (dist[idx] < 0) { dist[idx] = 0; q.push(idx); } }
+  for (var akey in state.allocated) { var idx = +akey; if (dist[idx] < 0) { dist[idx] = 0; q.push(idx); } }
   for (var h = 0; h < q.length; h++) {
     var cur = q[h];
     for (var t = 0; t < adj[cur].length; t++) {
@@ -835,7 +1127,9 @@ function bfs() {
       dist[nb] = dist[cur] + 1; prev[nb] = cur; q.push(nb);
     }
   }
-  return { dist: dist, prev: prev };
+  bfsCacheKey = key;
+  bfsCacheResult = { dist: dist, prev: prev };
+  return bfsCacheResult;
 }
 function pathTo(idx, b) {
   if (b.dist[idx] < 0) return null;
@@ -918,10 +1212,7 @@ function attrOption(choice) {
   return null;
 }
 function attrColor(choice) { var o = attrOption(choice); return o ? o.color : "#e8b34a"; }
-function isAttributeNode(idx) {
-  return TREE_NODES[idx][4] === "Attribute" &&
-    TREE_NODES[idx][5].indexOf("any Attribute") >= 0;
-}
+function isAttributeNode(idx) { return !!nodeIsAttr[idx]; }
 function validAttr(choice) {
   return ATTR_OPTIONS.some(function (o) { return o.id === choice; });
 }
@@ -953,9 +1244,8 @@ function suggestedAttrId() {
          s === "int" ? "intelligence" : null;
 }
 function findNotable(name) {
-  for (var k = 0; k < N; k++)
-    if (TREE_NODES[k][4] === name && kind(k) === 1) return k;
-  return -1;
+  var t = notableByName[name];
+  return t === undefined ? -1 : t;
 }
 /* Nodes a path allocation would newly add, in path order (null = no path). */
 function pathNewNodes(idx) {
@@ -1033,8 +1323,36 @@ function activeKeywords() {
 }
 var KIND_MULT = { 0: 1, 1: 1.6, 2: 2.2, 3: 1.3, 4: 0, 5: 0 };
 var heat = new Float32Array(N), nodeScore = new Float32Array(N), nodeReasons = {};
+var heatBase = new Float32Array(N), heatBaseKey = null, heatAppliedKey = null;
+var FALLOFF = [];
+for (i = 0; i < 160; i++) FALLOFF[i] = Math.max(0.35, Math.pow(0.99, i));
 function computeHeat() {
-  heat.fill(0); nodeScore.fill(0); nodeReasons = {};
+  /* Scores + irradiation depend only on build/intentions; the distance
+     falloff also depends on allocation. Cache the base heat so an
+     allocation click only redoes the O(N+E) falloff, and a selection
+     click (refresh with nothing heat-relevant changed) does nothing. */
+  var build0 = activeBuild();
+  var scoreKey = (build0 ? JSON.stringify(build0) : "") + "|" +
+    Object.keys(state.intentions).sort().join(",");
+  var appliedKey = scoreKey + "|" + allocKey();
+  heatKey = appliedKey;
+  if (appliedKey === heatAppliedKey) return;
+  if (scoreKey !== heatBaseKey) {
+    computeHeatBase();
+    heatBaseKey = scoreKey;
+  }
+  var b = bfs();
+  for (var idx = 0; idx < N; idx++) {
+    var d = b.dist[idx];
+    heat[idx] = heatBase[idx] * (d < 0 ? 0.35 : d < 160 ? FALLOFF[d] : 0.35);
+  }
+  /* per-edge heat for the renderer, so draw() does no pow() per edge */
+  for (var e = 0; e < drawEdges.length; e++)
+    edgeHeat[e] = POW68[(((heat[drawEdges[e][0]] + heat[drawEdges[e][1]]) / 2) * 1000) | 0];
+  heatAppliedKey = appliedKey;
+}
+function computeHeatBase() {
+  heatBase.fill(0); nodeScore.fill(0); nodeReasons = {};
   var kw = activeKeywords(), terms = Object.keys(kw);
   if (!terms.length) return;
   var build = activeBuild(), targets = {};
@@ -1042,27 +1360,23 @@ function computeHeat() {
     .forEach(function (n) { targets[n] = true; });
   var maxScore = 0.0001, idx, t;
   for (idx = 0; idx < N; idx++) {
-    var mult = KIND_MULT[kind(idx)]; if (!mult) continue;
-    var name = TREE_NODES[idx][4], stats = TREE_NODES[idx][5];
-    var hay = (name + " " + stats).toLowerCase(), score = 0, reasons = [];
+    var mult = KIND_MULT[nodeKind[idx]]; if (!mult) continue;
+    var score = 0, reasons = [], lines = statLines[idx];
     for (t = 0; t < terms.length; t++) {
       var term = terms[t], w = kw[term];
-      var text = term === "shield" ? hay.split("energy shield").join(" ") : hay;
-      if (text.indexOf(term) < 0) continue;
+      var hay = term === "shield" ? hayShield[idx] : hayLower[idx];
+      if (hay.indexOf(term) < 0) continue;
       /* magnitude: largest number in a stat line mentioning the term */
-      var mag = 0, lines = stats.split("; ");
+      var mag = 0;
       for (var L = 0; L < lines.length; L++) {
-        var line = lines[L].toLowerCase();
-        var lt = term === "shield" ? line.split("energy shield").join(" ") : line;
-        if (lt.indexOf(term) < 0) continue;
-        var nums = line.match(/\d+(\.\d+)?/g);
-        if (nums) nums.forEach(function (s) { mag = Math.max(mag, parseFloat(s)); });
+        var lt = term === "shield" ? lines[L].shield : lines[L].text;
+        if (lt.indexOf(term) >= 0 && lines[L].mag > mag) mag = lines[L].mag;
       }
       var contrib = w * (1 + Math.min(mag, 50) / 50);
       score += contrib;
       reasons.push({ term: term, weight: w, mag: mag, contrib: contrib });
     }
-    if (targets[name]) { score += 8; reasons.push({ term: "notável-alvo da build", weight: 8, mag: 0, contrib: 8 }); }
+    if (targets[TREE_NODES[idx][4]]) { score += 8; reasons.push({ term: "notável-alvo da build", weight: 8, mag: 0, contrib: 8 }); }
     score *= mult;
     nodeScore[idx] = score;
     if (reasons.length) nodeReasons[idx] = reasons.sort(function (x, y) { return Math.abs(y.contrib) - Math.abs(x.contrib); });
@@ -1081,23 +1395,17 @@ function computeHeat() {
         if (m === c) break; var tmp = heap[m]; heap[m] = heap[c]; heap[c] = tmp; c = m; } }
     return top; }
   for (idx = 0; idx < N; idx++) {
-    heat[idx] = Math.max(0, nodeScore[idx]) / maxScore;
-    if (heat[idx] > 0.02) push(idx, heat[idx]);
+    heatBase[idx] = Math.max(0, nodeScore[idx]) / maxScore;
+    if (heatBase[idx] > 0.02) push(idx, heatBase[idx]);
   }
   while (heap.length) {
     var top = pop(), val = top[0], cur = top[1];
-    if (val < heat[cur] - 1e-9) continue;
+    if (val < heatBase[cur] - 1e-9) continue;
     var spread = val * 0.86; if (spread < 0.05) continue;
     adj[cur].forEach(function (nb) {
-      if (kind(nb) === 4) return;
-      if (spread > heat[nb]) { heat[nb] = spread; push(nb, spread); }
+      if (nodeKind[nb] === 4) return;
+      if (spread > heatBase[nb]) { heatBase[nb] = spread; push(nb, spread); }
     });
-  }
-  /* distance falloff from the allocated set / class start */
-  var b = bfs();
-  for (idx = 0; idx < N; idx++) {
-    var d = b.dist[idx];
-    heat[idx] *= d < 0 ? 0.35 : Math.max(0.35, Math.pow(0.99, d));
   }
 }
 function heatColor(h, alpha) {
@@ -1108,14 +1416,48 @@ function heatColor(h, alpha) {
     Math.round(c1[1] + (c2[1] - c1[1]) * f) + "," +
     Math.round(c1[2] + (c2[2] - c1[2]) * f) + "," + alpha + ")";
 }
+/* Quantised heat styles: the renderer batches edges/rings by bucket, so
+   colours are precomputed once instead of building rgba() strings per
+   edge per frame. 20 edge buckets / 16 ring buckets is visually
+   indistinguishable from the continuous ramp. */
+var HEAT_BUCKETS = 20, RING_BUCKETS = 16;
+var heatGlowStyle = [], heatCoreStyle = [], heatRingStyle = [];
+for (i = 0; i < HEAT_BUCKETS; i++) {
+  var ehB = (i + 0.5) / HEAT_BUCKETS;
+  heatGlowStyle[i] = heatColor(ehB, 0.16 + ehB * 0.42);
+  heatCoreStyle[i] = heatColor(ehB, 0.42 + ehB * 0.58);
+}
+for (i = 0; i < RING_BUCKETS; i++) {
+  var hpB = (i + 0.5) / RING_BUCKETS;
+  heatRingStyle[i] = heatColor(hpB, 0.65 + Math.pow(hpB, 1 / 0.68) * 0.35);
+}
+var POW68 = new Float32Array(1001);
+for (i = 0; i <= 1000; i++) POW68[i] = Math.pow(i / 1000, 0.68);
+function heatBucket(eh) {
+  var bk = (eh * HEAT_BUCKETS) | 0;
+  return bk >= HEAT_BUCKETS ? HEAT_BUCKETS - 1 : bk;
+}
 
 /* ── Canvas rendering ───────────────────────────────────────────────────── */
 var canvas = document.getElementById("tree"), ctx = canvas.getContext("2d");
 var stage = document.getElementById("stage");
-function resize() {
-  var r = stage.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
-  canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+var resizeQueued = false;
+function resize() { /* coalesce resize storms into one redraw per frame */
+  if (resizeQueued) return;
+  resizeQueued = true;
+  requestAnimationFrame(function () { resizeQueued = false; resizeNow(); });
+}
+function resizeNow() {
+  var r = stage.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  var dpr = Math.min(2, window.devicePixelRatio || 1); /* DPR cap: 2 is plenty for thin rings */
+  var W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+  if (canvas.width !== W || canvas.height !== H) {
+    canvas.width = W; canvas.height = H; sceneCacheKey = null;
+  }
   canvas.dataset.w = r.width; canvas.dataset.h = r.height; canvas.dataset.dpr = dpr;
+  if (typeof syncHeatLabel === "function") syncHeatLabel();
+  if (typeof syncSheetInert === "function") syncSheetInert();
   draw();
 }
 function toScreen(x, y) {
@@ -1183,7 +1525,10 @@ function attrRadialGeometry(idx) {
   var pop = reduceMotion ? 1 :
     Math.min(1, (performance.now() - attrRadialOpenedAt) / 170);
   var ease = 1 - Math.pow(1 - pop, 3);
-  var orbit = 42 * (0.5 + 0.5 * ease), optR = 18 * (0.65 + 0.35 * ease);
+  var coarse = !!(window.matchMedia &&
+    window.matchMedia("(pointer:coarse)").matches);
+  var orbit = (coarse ? 58 : 42) * (0.5 + 0.5 * ease);
+  var optR = (coarse ? 25 : 18) * (0.65 + 0.35 * ease); /* ≥44px touch target */
   var options = ATTR_OPTIONS.concat([ATTR_DISABLE]).map(function (o) {
     var x = c[0] + Math.cos(o.angle) * orbit, y = c[1] + Math.sin(o.angle) * orbit;
     x = Math.min(Math.max(x, optR + 4), Math.max(optR + 4, w - optR - 4));
@@ -1198,7 +1543,7 @@ function attrRadialHit(px, py) {
   var geo = attrRadialGeometry(attrRadialIdx);
   for (var k = 0; k < geo.options.length; k++) {
     var o = geo.options[k];
-    if (Math.hypot(px - o.x, py - o.y) <= geo.optR + 7) return o;
+    if (Math.hypot(px - o.x, py - o.y) <= geo.optR + 10) return o;
   }
   return null;
 }
@@ -1300,224 +1645,377 @@ function drawAttrRadial(breath) {
     ctx.textBaseline = "alphabetic";
   }
 }
+/* ── Batched scene rendering + static-layer cache ─────────────────────────
+   Investigation (2026-12-18): the old draw() issued one beginPath/stroke
+   per edge and one fill+stroke per node — 14,018 strokes + 4,922 fills
+   for the whole tree, repeated at 30 fps by the Attribute breath loop.
+   Now edges/nodes are collected into style buckets (heat colour/width
+   quantised to 20 steps, node rings to 16) and each bucket is a single
+   path+stroke, so a whole-tree frame is ~60 paint calls. While the
+   breath/radial animation runs, the static scene is cached on an
+   offscreen canvas and each animation frame is one drawImage plus the
+   breathing halos/radial overlay; any view/state change re-renders the
+   cache (keyed by view + marks + heat). Pan/zoom redraws are coalesced
+   through requestAnimationFrame. Visual identity is unchanged: thin
+   rings, real angles, heat ramp, numbered badges, breath. */
+function makeBufs(n) { var a = []; for (var k = 0; k < n; k++) a.push([]); return a; }
+var bufBaseNormal = [], bufBaseAlloc = [],
+  bufHeatGlow = makeBufs(HEAT_BUCKETS), bufHeatCore = makeBufs(HEAT_BUCKETS),
+  bufInteriorDark = [], bufInteriorMastery = [],
+  bufRings = makeBufs(24 * 3), bufDots = makeBufs(24),
+  bufAttrDots = makeBufs(3), bufAttrAll = [],
+  bufDiamonds = [], bufTargets = [], bufLabels = makeBufs(3), bufBadges = [];
+var RING_STYLE = [], RING_WIDTH = [1.0, 1.25, 1.9];
+for (i = 0; i < 6; i++) RING_STYLE[i] = KIND_RING[i];
+RING_STYLE[6] = "#ffd977";                       /* allocated */
+for (i = 0; i < RING_BUCKETS; i++) RING_STYLE[7 + i] = heatRingStyle[i];
+RING_STYLE[23] = "rgba(150,128,94,.55)";         /* other class starts */
+var ATTR_DOT_COLOR = ["#e5484d", "#46c26a", "#4a8fe7"];
+var ATTR_CHOICE_INDEX = { strength: 0, dexterity: 1, intelligence: 2 };
+function resetBufs() {
+  var all = [bufBaseNormal, bufBaseAlloc, bufInteriorDark, bufInteriorMastery,
+    bufAttrAll, bufDiamonds, bufTargets, bufBadges];
+  for (var k = 0; k < all.length; k++) all[k].length = 0;
+  [bufHeatGlow, bufHeatCore, bufRings, bufDots, bufAttrDots, bufLabels]
+    .forEach(function (group) {
+      for (var j = 0; j < group.length; j++) group[j].length = 0;
+    });
+}
+var sceneCanvas = null, sceneCtx = null, sceneCacheKey = null;
+var drawQueued = false;
+function requestDraw() {
+  if (drawQueued) return;
+  drawQueued = true;
+  requestAnimationFrame(function () { drawQueued = false; draw(); });
+}
+function sceneKey(w, h, dpr) {
+  var choices = Object.keys(state.attributeChoices).map(function (k) {
+    return k + ":" + state.attributeChoices[k]; }).join(",");
+  return [w, h, dpr, view.cx, view.cy, view.scale, allocKey(),
+    Object.keys(state.targets).join(","), choices,
+    state.heatOn ? 1 : 0, heatKey, state.selected].join("|");
+}
+var buildTargetCacheObj = null, buildTargetCacheNames = {}, buildTargetCacheOrder = {};
+function buildTargetMaps() {
+  var build = activeBuild();
+  if (build === buildTargetCacheObj)
+    return { names: buildTargetCacheNames, order: buildTargetCacheOrder };
+  var names = {}, order = {};
+  if (build) {
+    (build.targetNotables || []).forEach(function (n, k) {
+      names[n] = true;
+      if (order[n] === undefined) order[n] = k + 1;
+    });
+    (build.laterNotables || []).forEach(function (n) { names[n] = true; });
+  }
+  buildTargetCacheObj = build;
+  buildTargetCacheNames = names; buildTargetCacheOrder = order;
+  return { names: names, order: order };
+}
+var allocFlags = new Uint8Array(N), targetFlags = new Uint8Array(N),
+  flagsKey = null;
+function syncMarkFlags() {
+  var key = allocKey() + "|" + Object.keys(state.targets).join(",");
+  if (key === flagsKey) return;
+  flagsKey = key;
+  allocFlags.fill(0); targetFlags.fill(0);
+  for (var k in state.allocated) allocFlags[k] = 1;
+  for (var t in state.targets) targetFlags[t] = 1;
+}
+function renderScene(c, w, h, dpr) {
+  resetBufs();
+  syncMarkFlags();
+  var scale = view.scale, vcx = view.cx, vcy = view.cy;
+  /* viewport culling bounds in world units; 110 screen px of margin for
+     labels/halos (the old 260 px margin defeated culling at mid zoom) */
+  var halfW = (w / 2 + 110) / scale, halfH = (h / 2 + 110) / scale;
+  var minX = vcx - halfW, maxX = vcx + halfW, minY = vcy - halfH, maxY = vcy + halfH;
+  var startIdx = startIndex();
+  var b = bfs(), selPath = state.selected >= 0 ? pathTo(state.selected, b) : null;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, w, h);
+  /* círculo central dos inícios de classe */
+  c.strokeStyle = "rgba(200,162,74,.16)"; c.lineWidth = 1;
+  c.beginPath();
+  c.arc(w / 2 - vcx * scale, h / 2 - vcy * scale, 1470 * scale, 0, 7);
+  c.stroke();
+  /* conexões: coletadas por estilo e desenhadas em um path por balde.
+     Arestas de mastery não existem em drawEdges (ver pré-cálculo);
+     viagens longas já trazem o ponto de controle do arco. */
+  var e, ed, ia, ib, ax, ay, bx, by;
+  for (e = 0; e < drawEdges.length; e++) {
+    ed = drawEdges[e]; ia = ed[0]; ib = ed[1];
+    ax = nodeX[ia]; ay = nodeY[ia]; bx = nodeX[ib]; by = nodeY[ib];
+    if ((ax < minX || ax > maxX || ay < minY || ay > maxY) &&
+        (bx < minX || bx > maxX || by < minY || by > maxY)) continue;
+    var bothAlloc = (allocFlags[ia] || ia === startIdx) &&
+                    (allocFlags[ib] || ib === startIdx);
+    (bothAlloc ? bufBaseAlloc : bufBaseNormal).push(e);
+    if (state.heatOn && !(allocFlags[ia] && allocFlags[ib])) {
+      var eh = edgeHeat[e];
+      if (eh >= 0.13) {
+        var bk = heatBucket(eh);
+        bufHeatGlow[bk].push(e); bufHeatCore[bk].push(e);
+      }
+    }
+  }
+  function strokeEdges(list, style, width) {
+    if (!list.length) return;
+    c.beginPath();
+    for (var s = 0; s < list.length; s++) {
+      var e2 = drawEdges[list[s]];
+      var x1 = w / 2 + (nodeX[e2[0]] - vcx) * scale;
+      var y1 = h / 2 + (nodeY[e2[0]] - vcy) * scale;
+      var x2 = w / 2 + (nodeX[e2[1]] - vcx) * scale;
+      var y2 = h / 2 + (nodeY[e2[1]] - vcy) * scale;
+      c.moveTo(x1, y1);
+      if (e2[2] === e2[2])
+        c.quadraticCurveTo(w / 2 + (e2[2] - vcx) * scale,
+                           h / 2 + (e2[3] - vcy) * scale, x2, y2);
+      else c.lineTo(x2, y2);
+    }
+    c.strokeStyle = style; c.lineWidth = width; c.stroke();
+  }
+  var lwBase = Math.min(1.5, Math.max(0.6, 26 * scale));
+  c.lineCap = "round";
+  strokeEdges(bufBaseNormal, "rgba(146,124,94,.20)", lwBase);
+  strokeEdges(bufBaseAlloc, "rgba(245,200,107,.95)", lwBase + 0.7);
+  /* calor irradiando pelos caminhos: vermelho-escuro → laranja → amarelo-branco */
+  if (state.heatOn) {
+    var zoomK = Math.min(2.1, Math.max(1, scale / 0.03)), bk2, eh2;
+    for (bk2 = 0; bk2 < HEAT_BUCKETS; bk2++) {
+      eh2 = (bk2 + 0.5) / HEAT_BUCKETS;
+      strokeEdges(bufHeatGlow[bk2], heatGlowStyle[bk2], (3.0 + eh2 * 9.0) * zoomK);
+    }
+    for (bk2 = 0; bk2 < HEAT_BUCKETS; bk2++) {
+      eh2 = (bk2 + 0.5) / HEAT_BUCKETS;
+      strokeEdges(bufHeatCore[bk2], heatCoreStyle[bk2], (1.1 + eh2 * 2.7) * zoomK);
+    }
+  }
+  /* caminho mais curto até o nó selecionado (tracejado branco) */
+  if (selPath && selPath.length > 1) {
+    c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 1.6;
+    c.setLineDash([6, 5]);
+    c.beginPath();
+    for (var s2 = 1; s2 < selPath.length; s2++) {
+      var pIdx = selPath[s2 - 1], nIdx = selPath[s2];
+      if (nodeKind[pIdx] === 4 || nodeKind[nIdx] === 4) continue;
+      var x1 = w / 2 + (nodeX[pIdx] - vcx) * scale;
+      var y1 = h / 2 + (nodeY[pIdx] - vcy) * scale;
+      var x2 = w / 2 + (nodeX[nIdx] - vcx) * scale;
+      var y2 = h / 2 + (nodeY[nIdx] - vcy) * scale;
+      c.moveTo(x1, y1);
+      var key = pIdx < nIdx ? pIdx * N + nIdx : nIdx * N + pIdx;
+      var eIdx = drawEdgeIndex[key], ed2 = eIdx === undefined ? null : drawEdges[eIdx];
+      if (ed2 && ed2[2] === ed2[2])
+        c.quadraticCurveTo(w / 2 + (ed2[2] - vcx) * scale,
+                           h / 2 + (ed2[3] - vcy) * scale, x2, y2);
+      else c.lineTo(x2, y2);
+    }
+    c.stroke();
+    c.setLineDash([]);
+  }
+  /* nós: só um anel fino em volta de cada skill, sem bola preenchida.
+     Attribute alocado sem escolha é desenhado no overlay (respiro). */
+  var maps = buildTargetMaps();
+  var buildTargetNames = maps.names, buildTargetOrder = maps.order;
+  for (i = 0; i < N; i++) {
+    var nx = nodeX[i], ny = nodeY[i];
+    if (nx < minX || nx > maxX || ny < minY || ny > maxY) continue;
+    var px = w / 2 + (nx - vcx) * scale, py = h / 2 + (ny - vcy) * scale;
+    var k = nodeKind[i];
+    var r = Math.min(KIND_R_MAX[k], Math.max(KIND_R_MIN[k], KIND_R[k] * scale));
+    var isAttrAlloc = !!allocFlags[i] && !!nodeIsAttr[i];
+    var attrChoice = isAttrAlloc ? state.attributeChoices[i] : null;
+    var attrUnset = isAttrAlloc && !attrChoice;
+    /* Attribute alocado: anel um pouco maior p/ a bolinha caber em qualquer zoom */
+    var drawR = isAttrAlloc ? Math.max(r, 3.8) : r;
+    if (!attrUnset) {
+      (k === 4 ? bufInteriorMastery : bufInteriorDark).push(px, py, drawR);
+      var colorKey = allocFlags[i] ? 6
+        : (state.heatOn && heat[i] > 0.08 && k !== 4 && k !== 5)
+          ? 7 + Math.min(RING_BUCKETS - 1, (POW68[(heat[i] * 1000) | 0] * RING_BUCKETS) | 0)
+        : (k === 5 && i !== startIdx) ? 23 : k;
+      var widthKey = allocFlags[i] ? 2 : (k >= 1 ? 1 : 0);
+      bufRings[colorKey * 3 + widthKey].push(px, py, drawR);
+      if (attrChoice) {
+        var dotR = Math.max(2.1, drawR * 0.55);
+        bufAttrDots[ATTR_CHOICE_INDEX[attrChoice]].push(px, py, dotR);
+        bufAttrAll.push(px, py, dotR);
+      } else if (k !== 4 && r > 4.6) {
+        bufDots[colorKey].push(px, py, Math.max(0.9, r * 0.22));
+      }
+    }
+    if (k === 1) {
+      var name = TREE_NODES[i][4];
+      if (buildTargetNames[name] && !buildTargetOrder[name] && !allocFlags[i])
+        bufDiamonds.push(px, py, r + 4);
+      if (buildTargetOrder[name])
+        bufBadges.push(px + r + 4, py - r - 4, buildTargetOrder[name],
+                       allocFlags[i] ? 1 : 0);
+    }
+    if (targetFlags[i]) bufTargets.push(px, py, drawR + 4);
+    var showLabel = (k === 5 && scale > 0.017) ||
+      (k === 2 && (scale > 0.04 ||
+        (scale > 0.02 && nx * nx + ny * ny > 81000000))) ||
+      (k === 1 && scale > 0.085) ||
+      ((allocFlags[i] || targetFlags[i] || i === state.selected) && scale > 0.05 && k !== 0);
+    if (showLabel) {
+      var label = (k === 5 || k === 2)
+        ? nodeNames[i].replace(" (início)", "").toUpperCase() : nodeNames[i];
+      var lx = px, ly = py + r + 12, align = "center";
+      if (k === 5) {
+        /* nome da classe para fora do círculo central, sem colidir com os vizinhos */
+        var ang = Math.atan2(ny, nx), out = 34;
+        lx = px + Math.cos(ang) * out;
+        ly = py + Math.sin(ang) * out + 3;
+        align = Math.cos(ang) > 0.35 ? "left" : Math.cos(ang) < -0.35 ? "right" : "center";
+      }
+      bufLabels[k === 5 ? 0 : k === 2 ? 1 : 2].push(label, lx, ly, align);
+    }
+  }
+  function paintCircles(list, style, strokeIt, width) {
+    if (!list.length) return;
+    c.beginPath();
+    for (var s = 0; s < list.length; s += 3) {
+      c.moveTo(list[s] + list[s + 2], list[s + 1]);
+      c.arc(list[s], list[s + 1], list[s + 2], 0, 7);
+    }
+    if (strokeIt) { c.strokeStyle = style; c.lineWidth = width; c.stroke(); }
+    else { c.fillStyle = style; c.fill(); }
+  }
+  paintCircles(bufInteriorDark, "rgba(10,8,6,.88)", false);
+  paintCircles(bufInteriorMastery, "rgba(10,8,6,.25)", false);
+  for (var bk3 = 0; bk3 < bufRings.length; bk3++)
+    paintCircles(bufRings[bk3], RING_STYLE[(bk3 / 3) | 0], true, RING_WIDTH[bk3 % 3]);
+  for (var dk = 0; dk < bufDots.length; dk++)
+    paintCircles(bufDots[dk], RING_STYLE[dk], false);
+  for (var ak = 0; ak < 3; ak++)
+    paintCircles(bufAttrDots[ak], ATTR_DOT_COLOR[ak], false);
+  paintCircles(bufAttrAll, "rgba(0,0,0,.6)", true, 0.8);
+  if (bufDiamonds.length) {
+    c.beginPath();
+    for (var dm = 0; dm < bufDiamonds.length; dm += 3) {
+      var dx2 = bufDiamonds[dm], dy2 = bufDiamonds[dm + 1], dr = bufDiamonds[dm + 2];
+      c.moveTo(dx2, dy2 - dr); c.lineTo(dx2 + dr, dy2);
+      c.lineTo(dx2, dy2 + dr); c.lineTo(dx2 - dr, dy2);
+      c.closePath();
+    }
+    c.strokeStyle = "rgba(240,212,136,.8)"; c.lineWidth = 1.3; c.stroke();
+  }
+  paintCircles(bufTargets, "#2dd4bf", true, 1.8);
+  /* badges teal numerados: a ordem de pegar os notáveis-alvo */
+  for (var bg = 0; bg < bufBadges.length; bg += 4) {
+    c.beginPath(); c.arc(bufBadges[bg], bufBadges[bg + 1], 8, 0, 7);
+    c.fillStyle = bufBadges[bg + 3] ? "#14532d" : "#0e7c86"; c.fill();
+    c.strokeStyle = "rgba(10,8,6,.9)"; c.lineWidth = 1; c.stroke();
+    c.font = "bold 10.5px Georgia,serif"; c.textAlign = "center";
+    c.textBaseline = "middle"; c.fillStyle = "#fff";
+    c.fillText(String(bufBadges[bg + 2]), bufBadges[bg], bufBadges[bg + 1] + 0.5);
+    c.textBaseline = "alphabetic";
+  }
+  var labelFonts = ["10.5px Georgia,serif", "9.5px Georgia,serif", "12px Georgia,serif"];
+  var labelColors = ["#e8dcc4", "rgba(232,220,196,.85)", "#e8dcc4"];
+  for (var lg = 0; lg < 3; lg++) {
+    var list2 = bufLabels[lg];
+    if (!list2.length) continue;
+    c.font = labelFonts[lg];
+    try { c.letterSpacing = lg < 2 ? "1.2px" : "0px"; } catch (err) {}
+    c.fillStyle = labelColors[lg];
+    for (var li = 0; li < list2.length; li += 4) {
+      c.textAlign = list2[li + 3];
+      c.fillText(list2[li], list2[li + 1], list2[li + 2]);
+    }
+    try { c.letterSpacing = "0px"; } catch (err) {}
+  }
+}
+/* Dynamic overlay: breathing unchosen Attributes, selection ring, radial.
+   Everything else lives in the cached static scene. */
+function drawOverlay(breath, w, h) {
+  for (var key in state.allocated) {
+    var idx = +key;
+    if (!nodeIsAttr[idx] || state.attributeChoices[idx]) continue;
+    var p = toScreen(nodeX[idx], nodeY[idx]);
+    if (p[0] < -60 || p[0] > w + 60 || p[1] < -60 || p[1] > h + 60) continue;
+    var r = Math.min(KIND_R_MAX[0], Math.max(KIND_R_MIN[0], KIND_R[0] * view.scale));
+    var drawR = Math.max(r, 3.8);
+    /* sem escolha: respiração dourada — halo e brilho expandem/contraem
+       num ciclo lento de ~2s, tamanho mínimo em px de tela, então chama
+       atenção em qualquer zoom, mesmo com o mapa parado. */
+    var baseR = Math.max(drawR, 5);
+    var haloR = baseR + 3 + breath * 7;
+    ctx.beginPath(); ctx.arc(p[0], p[1], haloR, 0, 7);
+    ctx.strokeStyle = "rgba(232,179,74," + (0.10 + 0.20 * breath).toFixed(3) + ")";
+    ctx.lineWidth = 6 + breath * 6; ctx.stroke();
+    ctx.beginPath(); ctx.arc(p[0], p[1], haloR, 0, 7);
+    ctx.strokeStyle = "rgba(255,205,92," + (0.45 + 0.55 * breath).toFixed(3) + ")";
+    ctx.lineWidth = 1.8 + breath * 1.6; ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(p[0], p[1], drawR + 1.2 + breath * 2.2, 0, 7);
+    ctx.strokeStyle = "rgba(232,179,74," + (0.35 + 0.55 * breath).toFixed(3) + ")";
+    ctx.lineWidth = 1.4 + breath; ctx.stroke();
+    /* interior escuro + anel fino (igual ao nó estático) */
+    ctx.beginPath(); ctx.arc(p[0], p[1], drawR, 0, 7);
+    ctx.fillStyle = "rgba(10,8,6,.88)"; ctx.fill();
+    ctx.strokeStyle = "#ffd977"; ctx.lineWidth = 1.9; ctx.stroke();
+    /* bolinha vazada respirando (+ "?" quando há espaço) = falta escolher */
+    ctx.beginPath();
+    ctx.arc(p[0], p[1],
+      Math.max(1.9, drawR * 0.48) * (0.82 + 0.38 * breath), 0, 7);
+    ctx.fillStyle = "rgba(232,179,74," + (0.16 + 0.40 * breath).toFixed(3) + ")";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,205,92," + (0.6 + 0.4 * breath).toFixed(3) + ")";
+    ctx.lineWidth = 1.4 + 0.8 * breath; ctx.stroke();
+    if (drawR >= 5.5) {
+      ctx.font = "bold 9px Georgia,serif"; ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "rgba(255,205,92," + (0.7 + 0.3 * breath).toFixed(3) + ")";
+      ctx.fillText("?", p[0], p[1] + 0.5);
+      ctx.textBaseline = "alphabetic";
+    }
+  }
+  if (state.selected >= 0 && state.selected !== attrRadialIdx) {
+    var si = state.selected, sk = nodeKind[si];
+    var sp = toScreen(nodeX[si], nodeY[si]);
+    var sr = Math.min(KIND_R_MAX[sk], Math.max(KIND_R_MIN[sk], KIND_R[sk] * view.scale));
+    if (state.allocated[si] && nodeIsAttr[si]) sr = Math.max(sr, 3.8);
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(sp[0], sp[1], sr + 7, 0, 7); ctx.stroke();
+  }
+  if (attrRadialIdx >= 0) drawAttrRadial(breath); /* same phase as the node */
+}
 function draw() {
   var dpr = +canvas.dataset.dpr || 1, w = +canvas.dataset.w, h = +canvas.dataset.h;
   if (!w) return;
   if (attrRadialIdx >= 0 &&
       (!state.allocated[attrRadialIdx] || !isAttributeNode(attrRadialIdx)))
     closeAttrRadial();
-  var nowMs = performance.now();
   /* breath 0→1→0 every 2s, sinusoidal: inhale (swell + brighten), exhale */
-  var breath = 0.5 + 0.5 * Math.sin(nowMs * Math.PI / 1000);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-  var b = bfs(), selPath = state.selected >= 0 ? pathTo(state.selected, b) : null;
-  var margin = 260 / view.scale;
-  function visible(x, y) {
-    var dx = Math.abs(x - view.cx), dy = Math.abs(y - view.cy);
-    return dx < w / 2 / view.scale + margin && dy < h / 2 / view.scale + margin;
-  }
-  /* círculo central dos inícios de classe */
-  var cc = toScreen(0, 0);
-  ctx.strokeStyle = "rgba(200,162,74,.16)"; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.arc(cc[0], cc[1], 1470 * view.scale, 0, 7); ctx.stroke();
-  /* conexões entre as posições reais — os ângulos da árvore.
-     Arestas que terminam em mastery (kind 4) NÃO são desenhadas (738 das
-     5.919): no jogo o centro de mastery é arte de fundo do cluster, sem
-     linha ligando; desenhar os raios retos cria caminhos falsos (ex.:
-     Singular Purpose/Shockwaves virando um "arco"). O grafo/distâncias
-     continuam usando TREE_EDGES como estão — isto é só renderização.
-     Keystone (2), jewel (3) e início de classe (5) só têm conectores
-     curtos e reais no jogo, então são desenhados normalmente.
-     Viagens longas (>800 un., 241 arestas, quase tudo Attribute↔Attribute)
-     viram curva suave como os arcos de órbita do jogo, em vez de reta
-     cortando o mapa: quadratic bezier com controle deslocado para fora do
-     centro da árvore — aresta tangencial arqueia, aresta radial (deslocamento
-     paralelo à corda) continua reta sozinha. */
-  function edgePath(A, B) {
-    var pa = toScreen(A[1], A[2]), pb = toScreen(B[1], B[2]);
-    ctx.beginPath(); ctx.moveTo(pa[0], pa[1]);
-    var dx = B[1] - A[1], dy = B[2] - A[2], len = Math.hypot(dx, dy);
-    var mx = (A[1] + B[1]) / 2, my = (A[2] + B[2]) / 2, mr = Math.hypot(mx, my);
-    if (len > 800 && mr > 1) {
-      var off = Math.min(0.24 * len, 440);
-      var cp = toScreen(mx + mx / mr * off, my + my / mr * off);
-      ctx.quadraticCurveTo(cp[0], cp[1], pb[0], pb[1]);
-    } else {
-      ctx.lineTo(pb[0], pb[1]);
-    }
-  }
-  var lwBase = Math.min(1.5, Math.max(0.6, 26 * view.scale));
-  ctx.lineCap = "round";
-  for (i = 0; i < TREE_EDGES.length; i++) {
-    var A = TREE_NODES[TREE_EDGES[i][0]], B = TREE_NODES[TREE_EDGES[i][1]];
-    if (A[3] === 4 || B[3] === 4) continue;
-    if (!visible(A[1], A[2]) && !visible(B[1], B[2])) continue;
-    var bothAlloc = (state.allocated[TREE_EDGES[i][0]] || TREE_EDGES[i][0] === startIndex()) &&
-                    (state.allocated[TREE_EDGES[i][1]] || TREE_EDGES[i][1] === startIndex());
-    ctx.strokeStyle = bothAlloc ? "rgba(245,200,107,.95)" : "rgba(146,124,94,.20)";
-    ctx.lineWidth = bothAlloc ? lwBase + 0.7 : lwBase;
-    edgePath(A, B); ctx.stroke();
-  }
-  /* calor irradiando pelos caminhos: vermelho-escuro → laranja → amarelo-branco */
-  if (state.heatOn) {
-    var zoomK = Math.min(2.1, Math.max(1, view.scale / 0.03));
-    for (var pass = 0; pass < 2; pass++) {
-      for (i = 0; i < TREE_EDGES.length; i++) {
-        var ia = TREE_EDGES[i][0], ib = TREE_EDGES[i][1];
-        if (kind(ia) === 4 || kind(ib) === 4) continue; /* sem raios p/ mastery */
-        if (state.allocated[ia] && state.allocated[ib]) continue;
-        var eh = Math.pow((heat[ia] + heat[ib]) / 2, 0.68);
-        if (eh < 0.13) continue;
-        var NA = TREE_NODES[ia], NB = TREE_NODES[ib];
-        if (!visible(NA[1], NA[2]) && !visible(NB[1], NB[2])) continue;
-        ctx.strokeStyle = heatColor(eh, pass === 0 ? 0.16 + eh * 0.42 : 0.42 + eh * 0.58);
-        ctx.lineWidth = (pass === 0 ? 3.0 + eh * 9.0 : 1.1 + eh * 2.7) * zoomK;
-        edgePath(NA, NB); ctx.stroke();
+  var breath = 0.5 + 0.5 * Math.sin(performance.now() * Math.PI / 1000);
+  var dynamic = hasUnsetAttr() || attrRadialIdx >= 0;
+  var interacting = typeof pointers !== "undefined" &&
+    Object.keys(pointers).length > 0;
+  if (dynamic && !interacting) {
+    var key = sceneKey(w, h, dpr);
+    if (key !== sceneCacheKey) {
+      if (!sceneCanvas) {
+        sceneCanvas = document.createElement("canvas");
+        sceneCtx = sceneCanvas.getContext("2d");
       }
-    }
-  }
-  /* caminho mais curto até o nó selecionado (nunca passa por mastery:
-     pathTo/BFS já excluem kind 4; o corte por segmento é só garantia) */
-  if (selPath && selPath.length > 1) {
-    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.6; ctx.setLineDash([6, 5]);
-    selPath.forEach(function (idx, k) {
-      if (k === 0) return;
-      var prev = selPath[k - 1];
-      if (kind(prev) === 4 || kind(idx) === 4) return;
-      edgePath(TREE_NODES[prev], TREE_NODES[idx]); ctx.stroke();
-    });
-    ctx.setLineDash([]);
-  }
-  /* nós: só um anel fino em volta de cada skill, sem bola preenchida */
-  var build = activeBuild(), buildTargetNames = {}, buildTargetOrder = {};
-  if (build) {
-    (build.targetNotables || []).forEach(function (n, k) {
-      buildTargetNames[n] = true;
-      if (buildTargetOrder[n] === undefined) buildTargetOrder[n] = k + 1;
-    });
-    (build.laterNotables || []).forEach(function (n) { buildTargetNames[n] = true; });
-  }
-  for (i = 0; i < N; i++) {
-    var nd = TREE_NODES[i];
-    if (!visible(nd[1], nd[2])) continue;
-    var p = toScreen(nd[1], nd[2]), k = nd[3];
-    var r = Math.min(KIND_R_MAX[k], Math.max(KIND_R_MIN[k], KIND_R[k] * view.scale));
-    var ring = KIND_RING[k];
-    if (state.allocated[i]) ring = "#ffd977";
-    else if (state.heatOn && heat[i] > 0.08 && k !== 4 && k !== 5)
-      ring = heatColor(Math.pow(heat[i], 0.68), 0.65 + heat[i] * 0.35);
-    else if (k === 5 && i !== startIndex()) ring = "rgba(150,128,94,.55)";
-    /* Attribute alocado: anel um pouco maior p/ a bolinha caber em qualquer zoom */
-    var isAttrAlloc = !!state.allocated[i] && isAttributeNode(i);
-    var attrChoice = isAttrAlloc ? state.attributeChoices[i] : null;
-    var attrUnset = isAttrAlloc && !attrChoice;
-    var drawR = isAttrAlloc ? Math.max(r, 3.8) : r;
-    if (attrUnset) {
-      /* sem escolha: respiração dourada — halo e brilho expandem/contraem
-         num ciclo lento de ~2s. Tamanho mínimo em px de tela, então chama
-         atenção em qualquer zoom, mesmo com o mapa parado. */
-      var baseR = Math.max(drawR, 5);
-      var haloR = baseR + 3 + breath * 7;
-      /* brilho difuso atrás do halo, subindo e descendo com a respiração */
-      ctx.beginPath(); ctx.arc(p[0], p[1], haloR, 0, 7);
-      ctx.strokeStyle = "rgba(232,179,74," + (0.10 + 0.20 * breath).toFixed(3) + ")";
-      ctx.lineWidth = 6 + breath * 6; ctx.stroke();
-      /* halo principal, inchando e assentando */
-      ctx.beginPath(); ctx.arc(p[0], p[1], haloR, 0, 7);
-      ctx.strokeStyle = "rgba(255,205,92," + (0.45 + 0.55 * breath).toFixed(3) + ")";
-      ctx.lineWidth = 1.8 + breath * 1.6; ctx.stroke();
-      /* anel interno colado no nó, respirando junto */
-      ctx.beginPath();
-      ctx.arc(p[0], p[1], drawR + 1.2 + breath * 2.2, 0, 7);
-      ctx.strokeStyle = "rgba(232,179,74," + (0.35 + 0.55 * breath).toFixed(3) + ")";
-      ctx.lineWidth = 1.4 + breath; ctx.stroke();
-    }
-    /* interior escuro + anel fino */
-    ctx.beginPath(); ctx.arc(p[0], p[1], drawR, 0, 7);
-    ctx.fillStyle = k === 4 ? "rgba(10,8,6,.25)" : "rgba(10,8,6,.88)";
-    ctx.fill();
-    ctx.strokeStyle = ring;
-    ctx.lineWidth = state.allocated[i] ? 1.9 : (k >= 1 ? 1.25 : 1.0);
-    ctx.stroke();
-    if (attrChoice) {
-      /* bolinha colorida dentro do anel: vermelho Str, verde Dex, azul Int */
-      ctx.beginPath();
-      ctx.arc(p[0], p[1], Math.max(2.1, drawR * 0.55), 0, 7);
-      ctx.fillStyle = attrColor(attrChoice); ctx.fill();
-      ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 0.8; ctx.stroke();
-    } else if (attrUnset) {
-      /* bolinha vazada respirando (+ "?" quando há espaço) = falta escolher */
-      ctx.beginPath();
-      ctx.arc(p[0], p[1],
-        Math.max(1.9, drawR * 0.48) * (0.82 + 0.38 * breath), 0, 7);
-      ctx.fillStyle = "rgba(232,179,74," + (0.16 + 0.40 * breath).toFixed(3) + ")";
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255,205,92," + (0.6 + 0.4 * breath).toFixed(3) + ")";
-      ctx.lineWidth = 1.4 + 0.8 * breath; ctx.stroke();
-      if (drawR >= 5.5) {
-        ctx.font = "bold 9px Georgia,serif"; ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = "rgba(255,205,92," + (0.7 + 0.3 * breath).toFixed(3) + ")";
-        ctx.fillText("?", p[0], p[1] + 0.5);
-        ctx.textBaseline = "alphabetic";
+      if (sceneCanvas.width !== canvas.width || sceneCanvas.height !== canvas.height) {
+        sceneCanvas.width = canvas.width; sceneCanvas.height = canvas.height;
       }
-    } else if (k !== 4 && r > 4.6) {
-      /* pontinho central no lugar do ícone */
-      ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(0.9, r * 0.22), 0, 7);
-      ctx.fillStyle = ring; ctx.fill();
+      renderScene(sceneCtx, w, h, dpr);
+      sceneCacheKey = key;
     }
-    if (buildTargetNames[nd[4]] && !buildTargetOrder[nd[4]] && !state.allocated[i] && k === 1) {
-      ctx.strokeStyle = "rgba(240,212,136,.8)"; ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.moveTo(p[0], p[1] - r - 4); ctx.lineTo(p[0] + r + 4, p[1]);
-      ctx.lineTo(p[0], p[1] + r + 4); ctx.lineTo(p[0] - r - 4, p[1]);
-      ctx.closePath(); ctx.stroke();
-    }
-    if (buildTargetOrder[nd[4]] && k === 1) {
-      /* badge teal numerado: a ordem de pegar os notáveis-alvo */
-      var bx = p[0] + r + 4, by = p[1] - r - 4;
-      ctx.beginPath(); ctx.arc(bx, by, 8, 0, 7);
-      ctx.fillStyle = state.allocated[i] ? "#14532d" : "#0e7c86"; ctx.fill();
-      ctx.strokeStyle = "rgba(10,8,6,.9)"; ctx.lineWidth = 1; ctx.stroke();
-      ctx.font = "bold 10.5px Georgia,serif"; ctx.textAlign = "center";
-      ctx.textBaseline = "middle"; ctx.fillStyle = "#fff";
-      ctx.fillText(String(buildTargetOrder[nd[4]]), bx, by + 0.5);
-      ctx.textBaseline = "alphabetic";
-    }
-    if (state.targets[i]) {
-      ctx.strokeStyle = "#2dd4bf"; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.arc(p[0], p[1], drawR + 4, 0, 7); ctx.stroke();
-    }
-    if (i === state.selected && i !== attrRadialIdx) {
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.arc(p[0], p[1], drawR + 7, 0, 7); ctx.stroke();
-    }
-    var showLabel = (k === 5 && view.scale > 0.017) ||
-      (k === 2 && (view.scale > 0.04 ||
-        (view.scale > 0.02 && nd[1] * nd[1] + nd[2] * nd[2] > 81000000))) ||
-      (k === 1 && view.scale > 0.085) ||
-      ((state.allocated[i] || state.targets[i] || i === state.selected) && view.scale > 0.05 && k !== 0);
-    if (showLabel) {
-      var label = (k === 5 || k === 2)
-        ? nodeName(i).replace(" (início)", "").toUpperCase() : nodeName(i);
-      ctx.font = (k === 5 ? "10.5px" : k === 2 ? "9.5px" : "12px") + " Georgia,serif";
-      try { ctx.letterSpacing = (k === 5 || k === 2) ? "1.2px" : "0px"; } catch (e) {}
-      var lx = p[0], ly = p[1] + r + 12;
-      ctx.textAlign = "center";
-      if (k === 5) {
-        /* nome da classe para fora do círculo central, sem colidir com os vizinhos */
-        var ang = Math.atan2(nd[2], nd[1]), out = 34;
-        lx = p[0] + Math.cos(ang) * out;
-        ly = p[1] + Math.sin(ang) * out + 3;
-        ctx.textAlign = Math.cos(ang) > 0.35 ? "left" : Math.cos(ang) < -0.35 ? "right" : "center";
-      }
-      ctx.fillStyle = k === 2 ? "rgba(232,220,196,.85)" : "#e8dcc4";
-      ctx.fillText(label, lx, ly);
-      try { ctx.letterSpacing = "0px"; } catch (e) {}
-    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(sceneCanvas, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  } else {
+    renderScene(ctx, w, h, dpr);
   }
-  if (attrRadialIdx >= 0) drawAttrRadial(breath); /* same phase as the node */
+  drawOverlay(breath, w, h);
   ensureAttrAnimation();
 }
 
@@ -1540,7 +2038,7 @@ canvas.addEventListener("pointermove", function (e) {
   }
   var dx = e.offsetX - prev[0], dy = e.offsetY - prev[1];
   dragMoved += Math.abs(dx) + Math.abs(dy);
-  if (dragMoved > 4) { view.cx -= dx / view.scale; view.cy -= dy / view.scale; draw(); scheduleSave(); }
+  if (dragMoved > 4) { view.cx -= dx / view.scale; view.cy -= dy / view.scale; requestDraw(); scheduleSave(); }
 });
 function endPointer(e) {
   var wasClick = dragMoved <= 4 && Object.keys(pointers).length === 1;
@@ -1569,28 +2067,44 @@ canvas.addEventListener("pointermove", function (e) {
   if (id !== attrHover) {
     attrHover = id;
     canvas.style.cursor = id ? "pointer" : "grab";
-    draw();
+    requestDraw();
   }
 });
 document.addEventListener("keydown", function (e) {
-  if (e.key === "Escape" && attrRadialIdx >= 0) { closeAttrRadial(); draw(); }
+  if (e.key !== "Escape") return;
+  if (attrRadialIdx >= 0) { closeAttrRadial(); draw(); }
+  document.body.classList.remove("controls-open");
+  var mb = document.getElementById("menuBtn");
+  if (mb) mb.setAttribute("aria-expanded", "false");
+  var lg = document.getElementById("legend");
+  if (lg) lg.classList.remove("open");
+  var lb = document.getElementById("legendBtn");
+  if (lb) lb.setAttribute("aria-expanded", "false");
+  if (typeof closeSheet === "function") closeSheet();
 });
 function zoomAt(px, py, factor) {
   var before = toWorld(px, py);
   view.scale = Math.min(0.6, Math.max(0.008, view.scale * factor));
   var after = toWorld(px, py);
   view.cx += before[0] - after[0]; view.cy += before[1] - after[1];
-  draw(); scheduleSave();
+  requestDraw(); scheduleSave();
 }
 function pickNode(px, py) {
   var w = toWorld(px, py), best = -1, bestD = 1e18;
-  var tol = Math.max(190, 16 / view.scale);
-  for (var idx = 0; idx < N; idx++) {
-    var nd = TREE_NODES[idx];
-    var dx = nd[1] - w[0], dy = nd[2] - w[1], d = dx * dx + dy * dy;
-    if (d < bestD) { bestD = d; best = idx; }
+  var tol = Math.max(190, 16 / view.scale), tol2 = tol * tol;
+  var gx0 = Math.floor((w[0] - tol) / GRID_CELL), gx1 = Math.floor((w[0] + tol) / GRID_CELL);
+  var gy0 = Math.floor((w[1] - tol) / GRID_CELL), gy1 = Math.floor((w[1] + tol) / GRID_CELL);
+  for (var gx = gx0; gx <= gx1; gx++) for (var gy = gy0; gy <= gy1; gy++) {
+    var cell = nodeGrid[(gx + 64) * 128 + (gy + 64)];
+    if (!cell) continue;
+    for (var c = 0; c < cell.length; c++) {
+      var idx = cell[c];
+      var dx = nodeX[idx] - w[0], dy = nodeY[idx] - w[1];
+      var d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = idx; }
+    }
   }
-  return Math.sqrt(bestD) <= tol ? best : -1;
+  return bestD <= tol2 ? best : -1;
 }
 function handleClick(px, py) {
   if (attrRadialIdx >= 0) {
@@ -1669,9 +2183,11 @@ function centreOn(idx, scale) {
 /* jump to a node from a panel list; allocated Attribute opens its radial */
 function focusNode(idx) {
   state.selected = idx; state.pendingAlloc = -1;
-  centreOn(idx, Math.max(view.scale, 0.07));
+  view.cx = nodeX[idx]; view.cy = nodeY[idx];
+  view.scale = Math.max(view.scale, 0.07);
   if (state.allocated[idx] && isAttributeNode(idx)) openAttrRadial(idx);
   else closeAttrRadial();
+  if (typeof closeSheet === "function") closeSheet();
   draw(); renderPanel(); scheduleSave();
 }
 
@@ -1685,8 +2201,14 @@ function esc(s) { return String(s).replace(/[&<>"]/g, function (c) {
    intentions/clear/undo/import/selection) funnels through here. The few
    paths that only redraw (mode, heat, view, focus) call scheduleSave()
    themselves. Saving an unchanged state is a fingerprint no-op. */
+var heatKey = null;
 function refresh() {
-  computeHeat(); draw(); renderPanel(); ensureAttrAnimation(); scheduleSave();
+  /* computeHeat() caches by its real inputs (build/intentions for the
+     scores, allocation for the distance falloff), so selection/mode/
+     pending refreshes skip it entirely; with heat off it is not
+     computed at all until toggled back on. */
+  if (state.heatOn) computeHeat(); else heatKey = null;
+  draw(); renderPanel(); ensureAttrAnimation(); scheduleSave();
 }
 function attrButtonsHtml(idx) {
   var suggested = suggestedAttrId();
@@ -1709,20 +2231,43 @@ function attrButtonsHtml(idx) {
       '<span class="attr-dot disable-dot"></span>✕ Desabilitar</button>';
   return html;
 }
-function bindAttrButtons(root) {
-  root.querySelectorAll("[data-attr-choice]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      setAttributeChoice(+btn.dataset.attrIdx, btn.dataset.attrChoice);
-    });
-  });
-  root.querySelectorAll("[data-attr-disable]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var idx = +btn.dataset.attrDisable;
-      state.selected = idx; state.pendingAlloc = -1;
-      disableNode(idx); refresh();
-    });
-  });
+/* Skip DOM writes whose HTML did not change (selection-only refreshes
+   leave the order strip, build lists and attribute list untouched), and
+   handle every panel button through ONE delegated listener instead of
+   rebinding dozens of buttons after each innerHTML rebuild. */
+function setHtml(id, html) {
+  if (setHtml.cache[id] === html) return;
+  setHtml.cache[id] = html;
+  $(id).innerHTML = html;
 }
+setHtml.cache = {};
+document.addEventListener("click", function (e) {
+  var t = e.target && e.target.closest ? e.target.closest(
+    "[data-centre],[data-attr-choice],[data-attr-disable],[data-attr-bulk]," +
+    "[data-search],[data-confirm-alloc],[data-cancel-alloc]") : null;
+  if (!t) return;
+  if (t.dataset.centre !== undefined) { focusNode(+t.dataset.centre); return; }
+  if (t.dataset.search !== undefined) { focusNode(+t.dataset.search); return; }
+  if (t.dataset.attrChoice) {
+    setAttributeChoice(+t.dataset.attrIdx, t.dataset.attrChoice); return;
+  }
+  if (t.dataset.attrDisable !== undefined) {
+    var didx = +t.dataset.attrDisable;
+    state.selected = didx; state.pendingAlloc = -1;
+    disableNode(didx); refresh(); return;
+  }
+  if (t.dataset.attrBulk) { bulkAttributeChoice(t.dataset.attrBulk); return; }
+  if (t.dataset.confirmAlloc !== undefined) {
+    var cidx = +t.dataset.confirmAlloc;
+    state.pendingAlloc = -1; allocatePath(cidx);
+    if (state.allocated[cidx] && isAttributeNode(cidx) &&
+        !state.attributeChoices[cidx]) openAttrRadial(cidx);
+    refresh(); return;
+  }
+  if (t.dataset.cancelAlloc !== undefined) {
+    state.pendingAlloc = -1; refresh();
+  }
+});
 function renderPanel() {
   var b = bfs(), idx = state.selected;
   if (idx >= 0) {
@@ -1730,8 +2275,8 @@ function renderPanel() {
     $("nodeName").textContent = nodeName(idx);
     $("nodeKind").textContent = KIND_LABEL[kind(idx)] + " · id " + nd[0] +
       (state.allocated[idx] ? " · alocado" : state.targets[idx] ? " · alvo" : "");
-    $("nodeStats").innerHTML = nd[5] ? nd[5].split("; ").map(function (s) {
-      return "<li>" + esc(s) + "</li>"; }).join("") : "";
+    setHtml("nodeStats", nd[5] ? nd[5].split("; ").map(function (s) {
+      return "<li>" + esc(s) + "</li>"; }).join("") : "");
     var meta = "";
     if (kind(idx) !== 5 && kind(idx) !== 4) {
       var d = b.dist[idx];
@@ -1755,17 +2300,17 @@ function renderPanel() {
             (r.mag ? " (" + r.mag + ")" : "") + "</span>";
         }).join("") : '<span class="chip">sem keyword da build</span>') + "</p>";
     }
-    $("nodeMeta").innerHTML = meta;
+    setHtml("nodeMeta", meta);
   } else {
     $("nodeName").textContent = "Nenhum nó";
     $("nodeKind").textContent = "Clique num anel da árvore, ou busque pelo nome abaixo.";
-    $("nodeStats").innerHTML = ""; $("nodeMeta").innerHTML = "";
+    setHtml("nodeStats", ""); setHtml("nodeMeta", "");
   }
   /* Attribute choice for the selected node (Str / Dex / Int) */
   if (idx >= 0 && isAttributeNode(idx)) {
     var choice = state.attributeChoices[idx];
     var suggested = suggestedAttrId();
-    $("attrChoice").innerHTML = '<div class="attr-choice"><p class="kv">Este nó é ' +
+    setHtml("attrChoice", '<div class="attr-choice"><p class="kv">Este nó é ' +
       "<b>+5 to any Attribute</b> — no jogo, você pegou o quê?" +
       (choice ? ' Marcado: <span class="attr-dot" style="background:' +
                 attrColor(choice) + '"></span><b>+5 ' + attrShort(choice) +
@@ -1785,32 +2330,24 @@ function renderPanel() {
           "Botão direito num nó marcado também desabilita."
         : " Ao alocar, ele respira até você escolher a bolinha.") +
       '</p><div class="attr-btns" role="group" aria-label="Escolher atributo">' +
-      attrButtonsHtml(idx) + "</div></div>";
-    bindAttrButtons($("attrChoice"));
-  } else $("attrChoice").innerHTML = "";
+      attrButtonsHtml(idx) + "</div></div>");
+    } else setHtml("attrChoice", "");
   /* Path preview: exactly which points allocating would add, in order */
   var newNodes = (idx >= 0 && !state.allocated[idx] && kind(idx) !== 4 && kind(idx) !== 5)
     ? pathNewNodes(idx) : null;
   if (newNodes && newNodes.length) {
     var pending = state.pendingAlloc === idx;
-    $("pathPreview").innerHTML = '<div class="preview"><p>' +
+    setHtml("pathPreview", '<div class="preview"><p>' +
       (pending ? "<b>Confirmar alocação?</b> Nada entrou ainda. " : "") +
       "Alocar até aqui adiciona <b>" + newNodes.length + " ponto(s)</b>, nesta ordem: <b>" +
       esc(newNodes.map(nodeName).join(" → ")) + "</b>." +
       (newNodes.length > 1 && !pending
         ? " No modo Alocar, o primeiro clique no nó só mostra esta prévia; o segundo confirma."
         : "") +
-      '</p><div class="row"><button class="primary" data-confirm-alloc>Confirmar: alocar ' +
+      '</p><div class="row"><button class="primary" data-confirm-alloc="' + idx + '">Confirmar: alocar ' +
       newNodes.length + ' ponto(s)</button>' +
       (pending ? '<button data-cancel-alloc>Cancelar</button>' : "") +
-      "</div></div>";
-    $("pathPreview").querySelector("[data-confirm-alloc]")
-      .addEventListener("click", function () {
-        state.pendingAlloc = -1; allocatePath(idx);
-        if (state.allocated[idx] && isAttributeNode(idx) &&
-            !state.attributeChoices[idx]) openAttrRadial(idx);
-        refresh();
-      });
+      "</div></div>");
     var cancelBtn = $("pathPreview").querySelector("[data-cancel-alloc]");
     if (cancelBtn) cancelBtn.addEventListener("click", function () {
       state.pendingAlloc = -1; refresh();
@@ -1839,26 +2376,26 @@ function renderPanel() {
   }
   var allocCount = Object.keys(state.allocated).length;
   var build = activeBuild();
-  $("stateSummary").innerHTML = "<b>" + allocCount + "</b> ponto(s) alocado(s) · início <b>" +
+  setHtml("stateSummary", "<b>" + allocCount + "</b> ponto(s) alocado(s) · início <b>" +
     esc(CLASS_STARTS.filter(function (c) { return c.id === state.classStartId; })[0].label) +
-    "</b> · build <b>" + (build ? esc(build.name) : "desligada") + "</b>";
+    "</b> · build <b>" + (build ? esc(build.name) : "desligada") + "</b>");
   $("lastAction").textContent = state.lastAction ||
     "Alocar um caminho com mais de 1 ponto mostra antes cada nó que entra — " +
     "nada entra escondido. Botão direito num nó marcado desabilita; se errar a marcação, use Desfazer.";
   $("btnUndo").disabled = !state.undoStack.length;
   var tKeys = Object.keys(state.targets);
-  $("targetList").innerHTML = tKeys.length ? tKeys.map(function (key) {
+  setHtml("targetList", tKeys.length ? tKeys.map(function (key) {
     var t = +key;
     return '<li><button data-centre="' + t + '">◎ ' + esc(nodeName(t)) +
       ' <span class="dist">— ' + b.dist[t] + ' ponto(s)</span></button></li>';
-  }).join("") : '<li class="kv">Nenhum alvo marcado. Use o modo “Alvo” e clique nos nós para onde você vai.</li>';
+  }).join("") : '<li class="kv">Nenhum alvo marcado. Use o modo “Alvo” e clique nos nós para onde você vai.</li>');
   var bt = build && build.targetNotables ? build.targetNotables : [];
   var nextOrder = -1;
   bt.forEach(function (name, k) {
     var t = findNotable(name);
     if (nextOrder < 0 && t >= 0 && !state.allocated[t]) nextOrder = k;
   });
-  $("orderStrip").innerHTML = bt.length
+  setHtml("orderStrip", bt.length
     ? "<span>Ordem de pegar:</span>" + bt.map(function (name, k) {
         var t = findNotable(name);
         if (t < 0) return "";
@@ -1867,12 +2404,12 @@ function renderPanel() {
           '" data-centre="' + t + '">' + (k + 1) + ". " + esc(name) + " · " +
           (done ? "✓" : b.dist[t] + " pts") + "</button>";
       }).join("")
-    : "<span>Ordem de pegar: selecione uma build no dropdown.</span>";
+    : "<span>Ordem de pegar: selecione uma build no dropdown.</span>");
   $("buildTargetsNote").textContent = build
     ? "Sim: a lista está na ordem de pegar — 1 primeiro, depois 2, 3… " +
       "O próximo da fila está destacado; a distância é da sua alocação atual."
     : "Selecione uma build no dropdown para ver a ordem de pegar.";
-  $("buildTargets").innerHTML = bt.length ? bt.map(function (name, k) {
+  setHtml("buildTargets", bt.length ? bt.map(function (name, k) {
     var t = findNotable(name);
     if (t < 0) return "";
     var done = !!state.allocated[t], isNext = k === nextOrder;
@@ -1881,9 +2418,9 @@ function renderPanel() {
       "</span>" + esc(name) + ' <span class="dist">' +
       (done ? "● alocado" : (isNext ? "próximo · " : "") + b.dist[t] + " ponto(s)") +
       "</span></button></li>";
-  }).join("") : '<li class="kv">Build desligada ou sem notáveis-alvo.</li>';
+  }).join("") : '<li class="kv">Build desligada ou sem notáveis-alvo.</li>');
   var later = build && build.laterNotables ? build.laterNotables : [];
-  $("buildLater").innerHTML = later.length
+  setHtml("buildLater", later.length
     ? '<p class="subhead">Depois, sem ordem fechada</p><ul class="plain">' +
       later.map(function (name) {
         var t = findNotable(name);
@@ -1893,7 +2430,7 @@ function renderPanel() {
           (state.allocated[t] ? "alocado" : b.dist[t] + " ponto(s)") +
           "</span></button></li>";
       }).join("") + "</ul>"
-    : "";
+    : "");
   $("buildNotes").textContent = build && build.notes ? build.notes : "";
   /* Allocated Attribute nodes: choose Str/Dex/Int for each */
   var attrIdx = Object.keys(state.allocated).map(function (k) { return +k; })
@@ -1904,7 +2441,7 @@ function renderPanel() {
     var ch = state.attributeChoices[a];
     if (ch && attrCounts[ch] !== undefined) attrCounts[ch]++; else attrUnset++;
   });
-  $("attrSummary").innerHTML = attrIdx.length
+  setHtml("attrSummary", attrIdx.length
     ? "<b>" + attrIdx.length + "</b> nó(s) Attribute alocado(s): " +
       ATTR_OPTIONS.map(function (o) {
         return '<span class="attr-dot" style="background:' + o.color + '"></span>' +
@@ -1914,8 +2451,8 @@ function renderPanel() {
                    " sem escolha (respirando no mapa)</span>"
                  : " · todos escolhidos")
     : "Nenhum nó Attribute alocado ainda. Quando alocar um, ele respira no mapa " +
-      "até você clicar nele e escolher a bolinha: vermelha Str, verde Dex, azul Int.";
-  $("attrList").innerHTML =
+      "até você clicar nele e escolher a bolinha: vermelha Str, verde Dex, azul Int.");
+  setHtml("attrList",
     (attrUnset
       ? '<div class="attr-row"><span class="kv">Todos os sem escolha viram:</span>' +
         '<div class="attr-btns">' + ATTR_OPTIONS.map(function (o) {
@@ -1934,14 +2471,30 @@ function renderPanel() {
             : '<span class="unset">sem escolha</span>') +
         '</button><div class="attr-btns" role="group" aria-label="Escolher atributo do nó ' +
         TREE_NODES[a][0] + '">' + attrButtonsHtml(a) + "</div></div>";
-    }).join("");
-  bindAttrButtons($("attrList"));
-  $("attrList").querySelectorAll("[data-attr-bulk]").forEach(function (btn) {
-    btn.addEventListener("click", function () { bulkAttributeChoice(btn.dataset.attrBulk); });
-  });
-  document.querySelectorAll("[data-centre]").forEach(function (btn) {
-    btn.addEventListener("click", function () { focusNode(+btn.dataset.centre); });
-  });
+    }).join(""));
+  /* Bottom-sheet peek summary (mobile) + auto-open when a path
+     confirmation is waiting, so Confirmar is never hidden off-screen. */
+  var sheetSummary = $("sheetSummary");
+  if (sheetSummary) {
+    var summaryHtml = idx >= 0
+      ? "<b>" + esc(nodeName(idx)) + "</b> · " +
+        (state.allocated[idx] ? "alocado"
+          : state.targets[idx] ? "alvo · " + b.dist[idx] + " ponto(s)"
+          : kind(idx) === 4 || kind(idx) === 5 ? KIND_LABEL[kind(idx)]
+          : b.dist[idx] >= 0 ? b.dist[idx] + " ponto(s)" : "sem caminho") +
+        (state.pendingAlloc === idx ? " · confirmar alocação" : "")
+      : "<b>" + allocCount + " ponto(s)</b> · " +
+        (build ? esc(build.name) : "sem build");
+    if (sheetSummary._html !== summaryHtml) {
+      sheetSummary._html = summaryHtml;
+      sheetSummary.innerHTML = summaryHtml;
+    }
+  }
+  if (state.pendingAlloc >= 0 && state.pendingAlloc !== renderPanel._sheetPending) {
+    renderPanel._sheetPending = state.pendingAlloc;
+    if (typeof openSheet === "function") openSheet();
+  }
+  if (state.pendingAlloc < 0) renderPanel._sheetPending = -1;
 }
 
 /* ── Controls wiring ────────────────────────────────────────────────────── */
@@ -1957,7 +2510,8 @@ $("classSelect").innerHTML = CLASS_STARTS.map(function (c) {
 }).join("");
 $("classSelect").value = String(state.classStartId);
 $("intentions").innerHTML = INTENTIONS.map(function (it) {
-  return '<label><input type="checkbox" data-intention="' + it.id + '"> ' + esc(it.label) + "</label>";
+  return '<label><input type="checkbox" data-intention="' + it.id +
+    '" aria-label="Intenção: ' + esc(it.label) + '"> ' + esc(it.label) + "</label>";
 }).join("");
 rebuildBuildDropdown();
 
@@ -1998,17 +2552,15 @@ function syncControlsFromState() {
     cb.checked = !!state.intentions[cb.dataset.intention];
   });
   setMode(state.mode);
-  $("heatToggle").setAttribute("aria-pressed", state.heatOn);
-  $("heatToggle").textContent = state.heatOn ? "Calor de sinergia" : "Calor de sinergia (off)";
+  syncHeatLabel();
 }
 $("modeAlloc").addEventListener("click", function () { setMode("alloc"); });
 $("modeTarget").addEventListener("click", function () { setMode("target"); });
 $("modeLook").addEventListener("click", function () { setMode("look"); });
 $("heatToggle").addEventListener("click", function () {
   state.heatOn = !state.heatOn;
-  $("heatToggle").setAttribute("aria-pressed", state.heatOn);
-  $("heatToggle").textContent = state.heatOn ? "Calor de sinergia" : "Calor de sinergia (off)";
-  draw(); renderPanel(); scheduleSave();
+  syncHeatLabel();
+  refresh();
 });
 $("btnAlloc").addEventListener("click", function () {
   if (state.selected >= 0) {
@@ -2053,27 +2605,111 @@ $("zoomIn").addEventListener("click", function () {
 $("zoomOut").addEventListener("click", function () {
   zoomAt(+canvas.dataset.w / 2, +canvas.dataset.h / 2, 1 / 1.35); });
 
-/* search */
+/* search (precomputed lowercase; clicks handled by the delegated
+   panel listener via data-search) */
 $("search").addEventListener("input", function (e) {
   var q = e.target.value.trim().toLowerCase(), box = $("searchResults");
   if (q.length < 2) { box.innerHTML = ""; return; }
   var hits = [];
   for (var idx = 0; idx < N && hits.length < 40; idx++) {
-    if (kind(idx) === 4) continue;
-    var name = TREE_NODES[idx][4].toLowerCase(), stats = TREE_NODES[idx][5].toLowerCase();
-    var rank = name.indexOf(q) === 0 ? 0 : name.indexOf(q) >= 0 ? 1 : stats.indexOf(q) >= 0 ? 2 : -1;
+    if (nodeKind[idx] === 4) continue;
+    var rank = nameLower[idx].indexOf(q) === 0 ? 0
+      : nameLower[idx].indexOf(q) >= 0 ? 1
+      : statsLower[idx].indexOf(q) >= 0 ? 2 : -1;
     if (rank >= 0) hits.push([rank, idx]);
   }
-  hits.sort(function (x, y) { return x[0] - y[0] || kind(y[1]) - kind(x[1]); });
+  hits.sort(function (x, y) { return x[0] - y[0] || nodeKind[y[1]] - nodeKind[x[1]]; });
   box.innerHTML = hits.slice(0, 12).map(function (hit) {
     var idx = hit[1];
     return '<button data-search="' + idx + '">' + esc(nodeName(idx)) +
-      ' <span class="dist">' + KIND_LABEL[kind(idx)].toLowerCase() + "</span></button>";
+      ' <span class="dist">' + KIND_LABEL[nodeKind[idx]].toLowerCase() + "</span></button>";
   }).join("") || '<p class="kv">Nada encontrado.</p>';
-  box.querySelectorAll("[data-search]").forEach(function (btn) {
-    btn.addEventListener("click", function () { focusNode(+btn.dataset.search); });
-  });
 });
+
+/* ── Mobile chrome: controls drawer, legend, bottom sheet ────────────────
+   Desktop keeps every control visible in the top bars; on small screens
+   the map owns the viewport — build/mode/heat stay in a slim bar, class
+   start + intentions + help live in the ☰ Painel drawer, the legend is
+   closed until asked, order chips scroll in one line, and the panel is
+   a draggable bottom sheet with a peek summary. Nothing is removed. */
+function isMobile() {
+  return !!(window.matchMedia &&
+    window.matchMedia("(max-width:900px)").matches);
+}
+function syncHeatLabel() {
+  var btn = $("heatToggle");
+  if (!btn) return;
+  btn.setAttribute("aria-pressed", state.heatOn);
+  btn.textContent = isMobile()
+    ? (state.heatOn ? "Calor" : "Calor off")
+    : (state.heatOn ? "Calor de sinergia" : "Calor de sinergia (off)");
+}
+function setSheet(open) {
+  var panel = $("panel");
+  if (!panel) return;
+  panel.classList.toggle("sheet-open", open);
+  panel.style.transform = "";
+  panel.style.transition = "";
+  $("sheetHandle").setAttribute("aria-expanded", open);
+  syncSheetInert();
+}
+/* Closed sheet content is inert on mobile (not tabbable / not in the
+   accessibility tree) until the sheet opens; on desktop the panel is
+   always fully live. */
+function syncSheetInert() {
+  var panel = $("panel");
+  if (!panel || !panel.querySelectorAll) return;
+  var inert = isMobile() && !panel.classList.contains("sheet-open");
+  panel.querySelectorAll("section").forEach(function (sec) {
+    if ("inert" in sec) sec.inert = inert;
+  });
+}
+function openSheet() { if (isMobile()) setSheet(true); }
+function closeSheet() { setSheet(false); }
+$("menuBtn").addEventListener("click", function () {
+  var open = document.body.classList.toggle("controls-open");
+  $("menuBtn").setAttribute("aria-expanded", open);
+});
+syncSheetInert();
+$("legendBtn").addEventListener("click", function () {
+  var open = $("legend").classList.toggle("open");
+  $("legendBtn").setAttribute("aria-expanded", open);
+});
+(function () {
+  var handle = $("sheetHandle"), panel = $("panel"), drag = null, suppressClick = 0;
+  handle.addEventListener("pointerdown", function (e) {
+    if (!isMobile()) return;
+    drag = { y: e.clientY, moved: 0, ty: null,
+      open: panel.classList.contains("sheet-open"),
+      peek: Math.max(0, panel.offsetHeight - 68) };
+    try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  handle.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    var dy = e.clientY - drag.y;
+    drag.moved = Math.max(drag.moved, Math.abs(dy));
+    drag.ty = Math.min(drag.peek, Math.max(0, (drag.open ? 0 : drag.peek) + dy));
+    panel.style.transition = "none";
+    panel.style.transform = "translateY(" + drag.ty + "px)";
+  });
+  function endDrag() {
+    if (!drag) return;
+    var wasDrag = drag.moved > 6, ty = drag.ty, peek = drag.peek;
+    drag = null;
+    panel.style.transition = "";
+    panel.style.transform = "";
+    if (wasDrag) {
+      suppressClick = Date.now();
+      setSheet(ty !== null && ty < peek / 2);
+    }
+  }
+  handle.addEventListener("pointerup", endDrag);
+  handle.addEventListener("pointercancel", endDrag);
+  handle.addEventListener("click", function () {
+    if (Date.now() - suppressClick < 350) return;
+    setSheet(!panel.classList.contains("sheet-open"));
+  });
+})();
 
 /* ── Export / import ────────────────────────────────────────────────────── */
 function msg(text, isErr) {
@@ -2411,7 +3047,7 @@ window.addEventListener("resize", resize);
    imported builds, mode/heat/view); only fall back to the whole-tree view
    when there is no saved view to return to. */
 var restoredInfo = restoreSavedState();
-resize();
+resizeNow();
 if (!restoredInfo || !restoredInfo.viewRestored)
   fitView(); /* abre com a árvore inteira na tela, como na versão salva */
 /* Opening the page is not a change: mark the current state as already
