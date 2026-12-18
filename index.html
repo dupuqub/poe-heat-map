@@ -72,9 +72,16 @@ TREE DATA
   are drawn to them (in game mastery is cluster background art; straight
   spokes to it read as fake paths — e.g. Singular Purpose/Shockwaves).
   The faint mastery rings were removed 2026-12-18 (435 rings read as
-  noise); the centre has no ring or icon (the export's skills atlas has
-  no mastery group icons; the saved version shows none either), only its
-  small name fading in with zoom, over the section area.
+  noise) and the bare centre then read as a transparent allocatable ball
+  (Joe, 2026-12-18: "aparece como área alocável"), so the centre is now
+  only a small faint open glyph (○, no frame, no icon, no solid disc —
+  the export's skills atlas has no mastery group icons), far smaller
+  than a node frame, plus its small name fading in with zoom over the
+  section area. It is NOT clickable at all (Joe's correction): excluded
+  from pickNode's hit-test, so a tap on it passes through as background
+  (nearest real node within tolerance, else deselect) with no panel, no
+  hover and no pointer cursor; search never offers it as a node either,
+  and the legend says so.
   MASTERY SECTION AREAS — THEMATIC INFLUENCE FIELD (pass 3,
   2026-12-18, Joe's mock 3, replacing the tangent/capsule geometry
   after his Minion/Self Sacrificing photo: "não existe uma geometria,
@@ -845,6 +852,7 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
       <br><span style="color:#8a8378">✕</span> no radial / botão direito = desabilitar nó marcado
       <br>ícone aceso = alocado/alvo · ícone apagado = ainda não · moldura dourada = alocado
       <br>ascendência selecionada aparece no centro; longe demais, os nós viram pontos
+      <br><span style="color:rgba(196,168,120,.75)">○</span> tênue sem moldura = centro de mastery (não alocável)
       <br>área tênue = seção de mastery, só com o toggle “Áreas” ligado (desligado por padrão; nome da zona aparece ao aproximar, nunca sobre um nó)
     </div>
     <div class="zoom-tools">
@@ -973,8 +981,10 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     4.916 da árvore principal (<code>ASCENDANCY_NODES</code>/<code>ASCENDANCY_CLUSTERS</code>/
     <code>ASCENDANCY_EDGES</code>; 5.592 nós no total, índices antigos intactos) e os
     ícones/molduras dos nós estão em <code>NODE_ICON_ATLAS</code> (ver abaixo).
-    Mastery sem anel nem ícone (área tênue da seção + nome no centro ao aproximar; o atlas do
-    export não traz ícone de mastery e a versão salva também não mostra) e não é caminho;
+    Mastery só com um glifo ○ pequeno e tênue, sem moldura, ícone nem disco sólido (área
+    tênue da seção + nome ao aproximar; o atlas do export não traz ícone de mastery): não é
+    alocável nem caminho e nem clicável é: fora do hit-test, o toque atravessa como
+    fundo, sem painel, hover ou cursor de nó, e a busca não o oferece como nó;
     identidade do nó = id base.</p>
     <p><strong>Ícones, molduras e ascendência (18/12/2026).</strong> Todo nó desenha o ícone e a
     moldura reais da GGG nos tamanhos da versão salva (pequeno moldura 118/ícone 76, notable
@@ -1130,7 +1140,10 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     <code>TREE_EDGE_ARCS</code> (~35 KB); calor, alocação e caminho destacado
     traçam exatamente a mesma geometria, e o culling usa o bbox do arco.
     <strong>Mastery:</strong> os 435 anéis tênues de centro de cluster saíram
-    (liam como ruído); o centro não tem anel, só o nome pequeno com fade por zoom.
+    (liam como ruído) e o centro pelado lia como bolinha alocável, então ele é só um
+    glifo ○ pequeno e tênue, sem moldura nem disco sólido, com o nome pequeno em fade
+    por zoom; não é clicável (fora do hit-test: toque atravessa como fundo, sem
+    painel/hover/cursor, e a busca não o seleciona como nó), como diz a legenda.
     No lugar, cada uma das 435 seções é uma <strong>área temática de
     influência</strong> (passada 3 de 18/12/2026, mock 3 do Joe, substituindo a
     geometria de tangente/cápsula depois da foto do Minion/Self Sacrificing: "não
@@ -3098,6 +3111,12 @@ var KIND_RING = { 0: "rgba(143,123,95,.48)", 1: "rgba(172,133,76,.58)",
 function nodeFrameRadius(idx, scale) {
   return NODE_FRAME_D[nodeKind[idx]] * scale / 2;
 }
+/* Mastery centre glyph: a small faint open circle, deliberately far
+   smaller than any node frame and with no solid disc, so it never reads
+   as an allocatable node (Joe, 2026-12-18). Screen-px radius, capped. */
+function masteryGlyphRadius(scale) {
+  return Math.max(2, Math.min(6, NODE_FRAME_D[4] * scale * 0.16));
+}
 /* Frame art per node/state, the saved version's frameName mapping.
    stateCode: 0 unallocated · 1 can allocate (neighbour of allocated) ·
    2 allocated. Class starts and mastery centres have no frame art. */
@@ -3360,7 +3379,7 @@ var bufBaseNormal = [], bufBaseAlloc = [],
   bufHeatGlow = makeBufs(HEAT_BUCKETS), bufHeatCore = makeBufs(HEAT_BUCKETS),
   bufInteriorDark = [], bufNodeArt = [],
   bufRings = makeBufs(25 * 3), bufDots = makeBufs(25),
-  bufAttrDots = makeBufs(3), bufAttrAll = [],
+  bufAttrDots = makeBufs(3), bufAttrAll = [], bufMasteryGlyphs = [],
   bufDiamonds = [], bufTargets = [], bufLabels = makeBufs(4), bufBadges = [];
 var RING_STYLE = [], RING_WIDTH = [1.0, 1.25, 1.9];
 for (i = 0; i < 6; i++) RING_STYLE[i] = KIND_RING[i];
@@ -3372,7 +3391,7 @@ var ATTR_DOT_COLOR = ["#e5484d", "#46c26a", "#4a8fe7"];
 var ATTR_CHOICE_INDEX = { strength: 0, dexterity: 1, intelligence: 2 };
 function resetBufs() {
   var all = [bufBaseNormal, bufBaseAlloc, bufInteriorDark, bufNodeArt,
-    bufAttrAll, bufDiamonds, bufTargets, bufBadges];
+    bufAttrAll, bufMasteryGlyphs, bufDiamonds, bufTargets, bufBadges];
   for (var k = 0; k < all.length; k++) all[k].length = 0;
   [bufHeatGlow, bufHeatCore, bufRings, bufDots, bufAttrDots, bufLabels]
     .forEach(function (group) {
@@ -3643,14 +3662,16 @@ function renderScene(c, w, h, dpr) {
     var frameR = framePx / 2;
     var r = Math.max(KIND_R_MIN[k], frameR);
     if (k === 4) {
-      /* Mastery é arte de fundo do cluster, não um nó: sem anel nem
-         ícone (o atlas do export nem traz os ícones de mastery; na
-         versão salva também não há moldura/ícone ali) — a seção é a
-         área tênue atrás das conexões. Só o nome, pequeno no centro,
-         aparecendo com o zoom (fade no bucket de labels); a mastery
-         63710 não tem nome no export, então fica só a área.
-         Alvo antigo marcado numa mastery continua visível. */
-      if (targetFlags[i]) bufTargets.push(px, py, r + 4);
+      /* Mastery é arte de fundo do cluster, não um nó alocável: só um
+         glifo ○ pequeno e tênue, sem moldura, ícone nem disco sólido
+         (o atlas do export nem traz ícones de mastery) — bem menor que
+         qualquer moldura de nó, pra não ler como bolinha alocável. A
+         seção é a área tênue atrás das conexões e o nome pequeno
+         aparece com o zoom (fade no bucket de labels), deslocado pra
+         um bolsão livre; a mastery 63710 não tem nome no export. */
+      var glyphR = masteryGlyphRadius(scale);
+      bufMasteryGlyphs.push(px, py, glyphR);
+      iconDiscs.push(px, py, glyphR + 1);
       if (scale > 0.06 && nodeNames[i])
         masteryReqs.push(i);
       continue;
@@ -3855,6 +3876,8 @@ function renderScene(c, w, h, dpr) {
     paintCircles(bufRings[bk3], RING_STYLE[(bk3 / 3) | 0], true, RING_WIDTH[bk3 % 3]);
   for (var dk = 0; dk < bufDots.length; dk++)
     paintCircles(bufDots[dk], RING_STYLE[dk], false);
+  /* centros de mastery: ○ tênue vazado, sem disco — nunca um nó */
+  paintCircles(bufMasteryGlyphs, "rgba(196,168,120,.42)", true, 1);
   for (var ak = 0; ak < 3; ak++)
     paintCircles(bufAttrDots[ak], ATTR_DOT_COLOR[ak], false);
   paintCircles(bufAttrAll, "rgba(0,0,0,.6)", true, 0.8);
@@ -3958,8 +3981,10 @@ function drawOverlay(breath, w, h) {
     var sp = toScreen(displayX[si], displayY[si]);
     var sr = Math.max(KIND_R_MIN[sk], nodeFrameRadius(si, view.scale));
     if (state.allocated[si] && nodeIsAttr[si]) sr = Math.max(sr, 3.8);
-    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.arc(sp[0], sp[1], sr + 7, 0, 7); ctx.stroke();
+    if (sk !== 4) { /* centro de mastery não é selecionável: sem anel */
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(sp[0], sp[1], sr + 7, 0, 7); ctx.stroke();
+    }
   }
   if (attrRadialIdx >= 0) drawAttrRadial(breath); /* same phase as the node */
 }
@@ -4039,15 +4064,26 @@ canvas.addEventListener("wheel", function (e) {
   e.preventDefault();
   zoomAt(e.offsetX, e.offsetY, e.deltaY < 0 ? 1.16 : 1 / 1.16);
 }, { passive: false });
-/* hover nas bolinhas do radial: cresce e mostra "+5 Strength/Dexterity/Intelligence" ou "Desabilitar nó" */
+/* hover: nas bolinhas do radial cresce e mostra "+5 Strength/Dexterity/
+   Intelligence" ou "Desabilitar nó"; fora do radial, cursor de mão só
+   sobre nó alocável. Centro de mastery está fora do hit-test (pickNode
+   o ignora), então sobre ele o hover é o do fundo: "grab", sem cursor
+   de nó; início de classe/ascendência também não é alocável. */
 canvas.addEventListener("pointermove", function (e) {
-  if (attrRadialIdx < 0) return;
-  var hit = attrRadialHit(e.offsetX, e.offsetY), id = hit ? hit.id : null;
-  if (id !== attrHover) {
-    attrHover = id;
-    canvas.style.cursor = id ? "pointer" : "grab";
-    requestDraw();
+  if (attrRadialIdx >= 0) {
+    var hit = attrRadialHit(e.offsetX, e.offsetY), id = hit ? hit.id : null;
+    if (id !== attrHover) {
+      attrHover = id;
+      canvas.style.cursor = id ? "pointer" : "grab";
+      requestDraw();
+    }
+    return;
   }
+  if (e.pointerType !== "mouse" || e.buttons) return;
+  var hidx = pickNode(e.offsetX, e.offsetY);
+  var cursor = hidx >= 0 && kind(hidx) !== 5 &&
+    kind(hidx) !== 6 ? "pointer" : "grab";
+  if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
 });
 document.addEventListener("keydown", function (e) {
   if (e.key !== "Escape") return;
@@ -4069,6 +4105,10 @@ function zoomAt(px, py, factor) {
   requestDraw(); scheduleSave();
 }
 function pickNode(px, py) {
+  /* Centro de mastery NÃO é clicável: fora do hit-test. Toque/clique
+     sobre o glifo atravessa como fundo — vale o nó real mais próximo
+     dentro da tolerância, ou nada (desseleciona), como em qualquer
+     ponto vazio do mapa. Sem painel, hover ou cursor de nó pra ele. */
   var w = toWorld(px, py), best = -1, bestD = 1e18;
   var tol = Math.max(190, 16 / view.scale), tol2 = tol * tol;
   var gx0 = Math.floor((w[0] - tol) / GRID_CELL), gx1 = Math.floor((w[0] + tol) / GRID_CELL);
@@ -4078,6 +4118,7 @@ function pickNode(px, py) {
     if (!cell) continue;
     for (var c = 0; c < cell.length; c++) {
       var idx = cell[c];
+      if (nodeKind[idx] === 4) continue; /* mastery: fundo, não nó */
       var dx = nodeX[idx] - w[0], dy = nodeY[idx] - w[1];
       var d = dx * dx + dy * dy;
       if (d < bestD) { bestD = d; best = idx; }
@@ -4183,6 +4224,7 @@ function centreOn(idx, scale) {
 /* jump to a node from a panel list; allocated Attribute opens its radial.
    An ascendancy node switches the hub cluster (and class if needed). */
 function focusNode(idx) {
+  if (idx < 0 || kind(idx) === 4) return; /* mastery não é nó selecionável */
   var cluster = nodeAscendancy(idx);
   var currentCluster = state.ascendancyId
     ? ascClusterById[state.ascendancyId] : null;
@@ -4683,7 +4725,8 @@ $("zoomOut").addEventListener("click", function () {
   zoomAt(+canvas.dataset.w / 2, +canvas.dataset.h / 2, 1 / 1.35); });
 
 /* search (precomputed lowercase; clicks handled by the delegated
-   panel listener via data-search) */
+   panel listener via data-search). Mastery centres are never offered:
+   they are not nodes, so search must not select one. */
 $("search").addEventListener("input", function (e) {
   var q = e.target.value.trim().toLowerCase(), box = $("searchResults");
   if (q.length < 2) { box.innerHTML = ""; return; }
@@ -5065,6 +5108,8 @@ function applyStateData(data, opts) {
   });
   state.selected = data.selected && typeof data.selected === "object" &&
     idToIndex[data.selected.id] !== undefined ? idToIndex[data.selected.id] : -1;
+  if (state.selected >= 0 && kind(state.selected) === 4)
+    state.selected = -1; /* centro de mastery não é selecionável */
   if (state.selected >= 0) {
     var selCluster = nodeAscendancy(state.selected);
     if (selCluster && !selCluster.name) state.selected = -1;
