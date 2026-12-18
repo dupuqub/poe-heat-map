@@ -67,8 +67,22 @@ TREE DATA
   has no ring, only its small name fading in with zoom.
   MASTERY SECTION AREAS (2026-12-18): group membership is embedded as
   TREE_NODE_GROUPS (nodes[].group per TREE_NODES index, ~22KB) and each
-  of the 435 sections is a subtle rounded-convex-hull area (pad 132,
-  precomputed once, one batched fill+hairline behind heat/connections,
+  of the 435 sections is a subtle area bounded by the external tangent
+  of its members' influence disks (fixed radius 105 world units, mock 4:
+  Minkowski offset of the members' convex hull — straight tangent
+  segments displaced by the radius plus circular arcs of the same radius
+  around the extreme nodes; no organic smoothing/bezier, inner disks
+  never drawn; hull precomputed once, one batched fill+hairline behind
+  heat/connections; NEGATIVE AREA: the area must not invade foreign
+  nodes or other sections — where a foreign influence disk intersects
+  it or two areas overlap, it is clipped (foreign disks subtracted,
+  member disk protected up to the equidistant line, shared frontier
+  equidistant between member sets; contour precomputed once by
+  marching squares, no per-frame cost; 294 of 435 sections clipped,
+  141 exact; verified 0 foreign nodes inside any area and 1 of
+  42,300 sampled points inside two areas (contour interpolation at a
+  shared frontier); a node shared by two sections is covered by
+  exactly one of them);
   bbox-culled, fading out toward whole-tree zoom: gone at scale ≤ 0.02,
   full at 0.045). Members come first from the official groups (the
   mastery's group plus its notables' groups; Attribute/jewel/keystone/
@@ -927,8 +941,22 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     <strong>Mastery:</strong> os 435 anéis tênues de centro de cluster saíram
     (liam como ruído); o centro não tem anel, só o nome pequeno com fade por zoom.
     No lugar, cada uma das 435 seções é uma <strong>área tênue ao redor das skills
-    da seção</strong> (hull convexo arredondado pré-computado, pad 132, um único
-    path atrás do calor/conexões, fade ao afastar para a árvore inteira — some em
+    da seção</strong> (borda = tangente externa dos discos de influência dos
+    membros, raio fixo de 105 unidades — mock 4: offset de Minkowski do hull
+    convexo, retas tangentes deslocadas pelo raio + arcos circulares de mesmo
+    raio ao redor dos nós extremos, sem suavização orgânica/bezier e sem
+    desenhar os discos internos; hull pré-computado, um único path atrás do
+    calor/conexões). <strong>Área negativa:</strong> a área não invade nós
+    estrangeiros nem outras seções — onde um disco de influência estrangeiro
+    cruza a área ou duas áreas se sobrepõem, ela é recortada (discos
+    estrangeiros subtraídos, disco do próprio membro protegido até a linha
+    de equidistância, fronteira compartilhada equidistante entre os conjuntos
+    de membros; contorno pré-computado uma vez por marching squares, sem custo
+    por frame; 294 das 435 seções recortadas, 141 exatas; verificado: 0 nós
+    estrangeiros dentro de qualquer área e 1 de 42.300 pontos amostrados
+    dentro de duas áreas (interpolação do contorno numa fronteira
+    compartilhada); nó compartilhado por duas seções fica coberto por exatamente
+    uma delas; fade ao afastar para a árvore inteira — some em
     scale ≤ 0,02, cheia em 0,045). Os membros vêm primeiro dos grupos oficiais
     (<code>TREE_NODE_GROUPS</code>: grupo da mastery + grupos dos notáveis dela,
     sem Attribute/jewel/keystone/início, teto de 950 unidades do centro) — mas os
@@ -1463,11 +1491,24 @@ for (i = 0; i < TREE_EDGES.length; i++) {
   drawEdgeBBox.push(bMinX, bMinY, bMaxX, bMaxY);
 }
 /* ── Mastery section areas ────────────────────────────────────────────────
-   Subtle rounded area around each mastery section's skills, drawn behind
+   Subtle area around each mastery section's skills, drawn behind
    heat/connections; the centre itself has no ring, only its small name
-   with zoom. Outlines are precomputed once here (rounded convex hull,
-   pad 132 world units); a frame only transforms visible sections' points
-   into one batched fill+stroke, faded out toward whole-tree zoom.
+   with zoom. Geometry (mock 4, approved): every member node carries an
+   influence disk of fixed radius MASTERY_AREA_R (105 world units) and
+   the section border is the disks' external tangent — the Minkowski
+   offset of the members' convex hull by that radius: straight tangent
+   segments displaced by the radius, joined by circular arcs of the
+   same radius around the extreme nodes. No organic smoothing, no
+   bezier, no circle/ellipse fit; the inner disks themselves are never
+   drawn. Hulls are precomputed once here; a frame traces visible
+   sections into one batched fill+stroke, faded out toward whole-tree
+   zoom. NEGATIVE AREA: the area must not invade foreign nodes or
+   other sections. Where a foreign influence disk intersects the
+   tangent area or two areas overlap, the area is clipped (foreign
+   disks subtracted, the member's own disk protected up to the
+   equidistant line, shared frontier equidistant between member sets)
+   and its contour precomputed once by marching squares — see
+   clipMasterySections; unclipped sections trace exact tangent+arcs.
    Members come first from the official groups (TREE_NODE_GROUPS: the
    mastery's group plus its notables' groups; Attribute/jewel/keystone/
    class-start travel excluded, capped at 950 world units from the centre
@@ -1507,55 +1548,7 @@ function convexHullPts(points) { /* monotone chain; collinear -> endpoints */
   }
   return lower.slice(0, -1).concat(upper.slice(0, -1));
 }
-/* Convex hull inflated by pad with rounded corners (Minkowski offset),
-   sampled once into a flat [x, y, x, y, …] outline.
-   1 point -> circle, 2 points -> capsule. */
-function roundedHullOutline(points, pad) {
-  var hull = convexHullPts(points), outline = [], k, ang;
-  if (!hull.length) return outline;
-  if (hull.length === 1) {
-    for (k = 0; k < 24; k++) {
-      ang = k / 24 * Math.PI * 2;
-      outline.push(hull[0][0] + pad * Math.cos(ang),
-                   hull[0][1] + pad * Math.sin(ang));
-    }
-    return outline;
-  }
-  if (hull.length === 2) {
-    var a = hull[0], b = hull[1];
-    var len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    var nx = -(b[1] - a[1]) / len, ny = (b[0] - a[0]) / len;
-    var start = Math.atan2(ny, nx);
-    outline.push(a[0] + nx * pad, a[1] + ny * pad);
-    for (k = 0; k <= 10; k++) {
-      ang = start - k / 10 * Math.PI;
-      outline.push(b[0] + pad * Math.cos(ang), b[1] + pad * Math.sin(ang));
-    }
-    for (k = 1; k <= 10; k++) {
-      ang = start - Math.PI - k / 10 * Math.PI;
-      outline.push(a[0] + pad * Math.cos(ang), a[1] + pad * Math.sin(ang));
-    }
-    return outline;
-  }
-  var n = hull.length;
-  for (k = 0; k < n; k++) {
-    var prev = hull[(k + n - 1) % n], cur = hull[k], next = hull[(k + 1) % n];
-    /* outward normals of the incoming/outgoing edges (hull is CCW) */
-    var inLen = Math.hypot(cur[0] - prev[0], cur[1] - prev[1]) || 1;
-    var outLen = Math.hypot(next[0] - cur[0], next[1] - cur[1]) || 1;
-    var a0 = Math.atan2(-(cur[0] - prev[0]) / inLen, (cur[1] - prev[1]) / inLen);
-    var a1 = Math.atan2(-(next[0] - cur[0]) / outLen, (next[1] - cur[1]) / outLen);
-    var delta = a1 - a0;
-    while (delta > 0) delta -= Math.PI * 2;
-    while (delta < -Math.PI * 2) delta += Math.PI * 2;
-    for (var step = 0; step <= 4; step++) {
-      ang = a0 + delta * step / 4;
-      outline.push(cur[0] + pad * Math.cos(ang),
-                   cur[1] + pad * Math.sin(ang));
-    }
-  }
-  return outline;
-}
+var MASTERY_AREA_R = 105; /* influence-disk radius, world units (mock 4) */
 function buildMasterySections() {
   var groupMembers = {}, gi;
   for (gi = 0; gi < N; gi++)
@@ -1610,17 +1603,19 @@ function buildMasterySections() {
     }
     var points = [[cx, cy]];
     members.forEach(function (idx) { points.push([nodeX[idx], nodeY[idx]]); });
-    var outline = roundedHullOutline(points, 132);
-    if (!outline.length) continue;
+    var hull = convexHullPts(points);
+    if (!hull.length) continue;
     var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    for (var oi = 0; oi < outline.length; oi += 2) {
-      if (outline[oi] < minX) minX = outline[oi];
-      if (outline[oi] > maxX) maxX = outline[oi];
-      if (outline[oi + 1] < minY) minY = outline[oi + 1];
-      if (outline[oi + 1] > maxY) maxY = outline[oi + 1];
+    for (var oi = 0; oi < hull.length; oi++) {
+      if (hull[oi][0] < minX) minX = hull[oi][0];
+      if (hull[oi][0] > maxX) maxX = hull[oi][0];
+      if (hull[oi][1] < minY) minY = hull[oi][1];
+      if (hull[oi][1] > maxY) maxY = hull[oi][1];
     }
-    sections.push({ centre: mi, outline: outline,
-                    bbox: [minX, minY, maxX, maxY] });
+    sections.push({ centre: mi, hull: hull, memberIdx: [mi].concat(members),
+                    rings: null,
+                    bbox: [minX - MASTERY_AREA_R, minY - MASTERY_AREA_R,
+                           maxX + MASTERY_AREA_R, maxY + MASTERY_AREA_R] });
   }
   return sections;
 }
@@ -1634,6 +1629,244 @@ for (i = 0; i < N; i++) {
              (Math.floor(nodeY[i] / GRID_CELL) + 64);
   (nodeGrid[gkey] || (nodeGrid[gkey] = [])).push(i);
 }
+/* ── Mastery area clipping (negative area) ────────────────────────────────
+   The external-tangent area must not invade foreign nodes or other
+   sections: foreign nodes and neighbouring sections are negative area.
+   A section needs clipping when a foreign node's influence disk
+   (radius MASTERY_AREA_R) intersects its tangent area, or its tangent
+   area overlaps another section's (hull distance ≤ 2R). Clipped area =
+     { p in tangent area :
+         dist(p, foreign) ≥ R  OR  (dist(p, members) ≤ R AND
+                                    dist(p, members) ≤ dist(p, foreign)),
+         dist(p, members) ≤ dist(p, overlapping sections' members) }
+   i.e. foreign disks are subtracted, except the member's own disk is
+   protected up to the equidistant line (so a member 2 units from a
+   foreign jewel socket stays in its own area while the socket stays
+   out), and the frontier shared with a neighbouring section is the
+   equidistant line between the two member sets (neutral frontier;
+   a node shared by two sections is covered by exactly one of them,
+   via a per-section epsilon bias). The contour of that implicit
+   function is precomputed ONCE here by marching squares (21-unit
+   grid, linear interpolation: straight tangents/bisectors stay
+   straight, arcs land within ~1 unit) and simplified; a frame only
+   traces the stored rings — no per-frame clipping cost. Sections
+   needing no clip (141 of 435) keep the exact tangent+arc tracing.
+   Verified on the embedded data: 294 sections clipped (97 foreign
+   disk only, 16 overlap only, 181 both), 0 foreign nodes left inside
+   any area, 1 of 42,300 sampled points inside two areas (contour
+   interpolation at a shared frontier). */
+function distToHull(px, py, hull) {
+  var hn = hull.length, k;
+  if (hn === 1) return Math.hypot(px - hull[0][0], py - hull[0][1]);
+  var best = Infinity, inside = hn >= 3;
+  for (k = 0; k < hn; k++) {
+    var a = hull[k], b = hull[(k + 1) % hn];
+    if (hn === 2 && k === 1) break;
+    if (inside &&
+        (b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0]) < -1e-9)
+      inside = false;
+    var vx = b[0] - a[0], vy = b[1] - a[1], len2 = vx * vx + vy * vy;
+    var t = len2 > 0 ? ((px - a[0]) * vx + (py - a[1]) * vy) / len2 : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    var dx = px - a[0] - t * vx, dy = py - a[1] - t * vy;
+    var d2 = dx * dx + dy * dy;
+    if (d2 < best) best = d2;
+  }
+  return inside ? 0 : Math.sqrt(best);
+}
+function hullDistance(h1, h2) {
+  var d = Infinity, k;
+  for (k = 0; k < h1.length; k++)
+    d = Math.min(d, distToHull(h1[k][0], h1[k][1], h2));
+  for (k = 0; k < h2.length; k++)
+    d = Math.min(d, distToHull(h2[k][0], h2[k][1], h1));
+  return d;
+}
+var masteryClipStats = { clipped: 0, foreignOnly: 0, overlapOnly: 0,
+                         both: 0, exact: 0 };
+function clipMasterySections() {
+  var secs = masterySections, si, sj;
+  var overlap = secs.map(function () { return []; });
+  for (si = 0; si < secs.length; si++) {
+    for (sj = si + 1; sj < secs.length; sj++) {
+      var ba = secs[si].bbox, bb = secs[sj].bbox;
+      if (ba[2] < bb[0] || bb[2] < ba[0] || ba[3] < bb[1] || bb[3] < ba[1])
+        continue;
+      if (hullDistance(secs[si].hull, secs[sj].hull) <= 2 * MASTERY_AREA_R) {
+        overlap[si].push(sj); overlap[sj].push(si);
+      }
+    }
+  }
+  var STEP = 21;
+  for (si = 0; si < secs.length; si++) {
+    var sec = secs[si], hull = sec.hull;
+    var memberSet = {};
+    sec.memberIdx.forEach(function (idx) { memberSet[idx] = true; });
+    /* foreign nodes whose influence disk intersects the tangent area */
+    var foreign = [];
+    var gx0 = Math.floor((sec.bbox[0] - MASTERY_AREA_R) / GRID_CELL),
+        gx1 = Math.floor((sec.bbox[2] + MASTERY_AREA_R) / GRID_CELL),
+        gy0 = Math.floor((sec.bbox[1] - MASTERY_AREA_R) / GRID_CELL),
+        gy1 = Math.floor((sec.bbox[3] + MASTERY_AREA_R) / GRID_CELL);
+    for (var gx = gx0; gx <= gx1; gx++) {
+      for (var gy = gy0; gy <= gy1; gy++) {
+        var cell = nodeGrid[(gx + 64) * 128 + (gy + 64)] || [];
+        for (var ci = 0; ci < cell.length; ci++) {
+          var f = cell[ci];
+          if (!memberSet[f] &&
+              distToHull(nodeX[f], nodeY[f], hull) < 2 * MASTERY_AREA_R)
+            foreign.push(f);
+        }
+      }
+    }
+    if (!foreign.length && !overlap[si].length) {
+      masteryClipStats.exact++;
+      continue;
+    }
+    masteryClipStats.clipped++;
+    if (foreign.length && overlap[si].length) masteryClipStats.both++;
+    else if (foreign.length) masteryClipStats.foreignOnly++;
+    else masteryClipStats.overlapOnly++;
+    var mpts = sec.memberIdx.map(function (idx) {
+      return [nodeX[idx], nodeY[idx]]; });
+    var fpts = foreign.map(function (idx) {
+      return [nodeX[idx], nodeY[idx]]; });
+    var otherSet = {}, opts = [];
+    overlap[si].forEach(function (oj) {
+      secs[oj].memberIdx.forEach(function (idx) {
+        if (!otherSet[idx]) {
+          otherSet[idx] = true; opts.push([nodeX[idx], nodeY[idx]]);
+        }
+      });
+    });
+    function minDist(px, py, pts) {
+      var best = Infinity;
+      for (var q = 0; q < pts.length; q++) {
+        var dx = px - pts[q][0], dy = py - pts[q][1];
+        var d2 = dx * dx + dy * dy;
+        if (d2 < best) best = d2;
+      }
+      return Math.sqrt(best);
+    }
+    var x0 = sec.bbox[0] - STEP, y0 = sec.bbox[1] - STEP;
+    var nx = Math.floor((sec.bbox[2] + STEP - x0) / STEP) + 1;
+    var ny = Math.floor((sec.bbox[3] + STEP - y0) / STEP) + 1;
+    var g = new Float32Array(nx * ny);
+    for (var j = 0; j < ny; j++) {
+      var py = y0 + j * STEP;
+      for (var i2 = 0; i2 < nx; i2++) {
+        var px = x0 + i2 * STEP;
+        var dh = distToHull(px, py, hull);
+        var val = dh - MASTERY_AREA_R;
+        if (dh <= MASTERY_AREA_R + 30) {
+          var dm = minDist(px, py, mpts);
+          var df = fpts.length ? minDist(px, py, fpts) : Infinity;
+          var diskTerm = Math.min(MASTERY_AREA_R - df,
+                                  Math.max(dm - MASTERY_AREA_R, dm - df));
+          val = Math.max(val, diskTerm);
+          if (opts.length)
+            val = Math.max(val, dm - minDist(px, py, opts));
+        }
+        g[j * nx + i2] = val + si * 0.001;
+      }
+    }
+    /* marching squares: contour segments, then stitch into rings */
+    var segs = [];
+    function edgePoint(ax, ay, va, bx, by, vb) {
+      var t = va !== vb ? va / (va - vb) : 0.5;
+      return [ax + (bx - ax) * t, ay + (by - ay) * t];
+    }
+    var TABLE = { 1: [[3, 0]], 2: [[0, 1]], 3: [[3, 1]], 4: [[1, 2]],
+                  6: [[0, 2]], 7: [[3, 2]], 8: [[2, 3]], 9: [[0, 2]],
+                  11: [[1, 2]], 12: [[1, 3]], 13: [[0, 1]], 14: [[3, 0]] };
+    for (j = 0; j < ny - 1; j++) {
+      for (i2 = 0; i2 < nx - 1; i2++) {
+        var v00 = g[j * nx + i2], v10 = g[j * nx + i2 + 1];
+        var v11 = g[(j + 1) * nx + i2 + 1], v01 = g[(j + 1) * nx + i2];
+        var code = (v00 < 0 ? 1 : 0) | (v10 < 0 ? 2 : 0) |
+                   (v11 < 0 ? 4 : 0) | (v01 < 0 ? 8 : 0);
+        if (code === 0 || code === 15) continue;
+        var cx0 = x0 + i2 * STEP, cy0 = y0 + j * STEP;
+        var cx1 = cx0 + STEP, cy1 = cy0 + STEP;
+        var e = [edgePoint(cx0, cy0, v00, cx1, cy0, v10),
+                 edgePoint(cx1, cy0, v10, cx1, cy1, v11),
+                 edgePoint(cx0, cy1, v01, cx1, cy1, v11),
+                 edgePoint(cx0, cy0, v00, cx0, cy1, v01)];
+        var pairs;
+        if (code === 5 || code === 10) {
+          var centreIn = (v00 + v10 + v11 + v01) / 4 < 0;
+          if ((code === 5) === centreIn)
+            pairs = code === 5 ? [[3, 0], [1, 2]] : [[0, 1], [2, 3]];
+          else
+            pairs = code === 5 ? [[0, 1], [2, 3]] : [[3, 0], [1, 2]];
+        } else pairs = TABLE[code];
+        for (var pi = 0; pi < pairs.length; pi++)
+          segs.push([e[pairs[pi][0]], e[pairs[pi][1]]]);
+      }
+    }
+    function segKey(p) {
+      return Math.round(p[0] * 1000) + "," + Math.round(p[1] * 1000);
+    }
+    var adjSeg = {};
+    segs.forEach(function (s, idx) {
+      [segKey(s[0]), segKey(s[1])].forEach(function (k) {
+        (adjSeg[k] || (adjSeg[k] = [])).push(idx);
+      });
+    });
+    var usedSeg = new Uint8Array(segs.length), rings = [];
+    for (var s0 = 0; s0 < segs.length; s0++) {
+      if (usedSeg[s0]) continue;
+      var ring = [], cur = s0, prevKey = null;
+      while (!usedSeg[cur]) {
+        usedSeg[cur] = 1;
+        var sa = segs[cur][0], sb = segs[cur][1];
+        if (prevKey === null) {
+          ring.push(sa, sb); prevKey = segKey(sb);
+        } else if (segKey(sa) === prevKey) {
+          ring.push(sb); prevKey = segKey(sb);
+        } else if (segKey(sb) === prevKey) {
+          ring.push(sa); prevKey = segKey(sa);
+        } else break;
+        var nxt = (adjSeg[prevKey] || []).filter(function (eIdx) {
+          return !usedSeg[eIdx]; });
+        if (!nxt.length) break;
+        cur = nxt[0];
+      }
+      if (ring.length >= 3) {
+        if (segKey(ring[0]) === segKey(ring[ring.length - 1])) ring.pop();
+        if (ring.length >= 3) rings.push(simplifyRing(ring, 1.8));
+      }
+    }
+    sec.rings = rings;
+  }
+}
+/* Douglas-Peucker on a closed ring; returns flat [x, y, x, y, …] */
+function simplifyRing(ring, tol) {
+  var pts = ring.concat([ring[0]]);
+  var keep = new Uint8Array(pts.length);
+  keep[0] = keep[pts.length - 1] = 1;
+  var stack = [[0, pts.length - 1]];
+  while (stack.length) {
+    var range = stack.pop(), a = pts[range[0]], b = pts[range[1]];
+    var vx = b[0] - a[0], vy = b[1] - a[1];
+    var len = Math.hypot(vx, vy), worst = -1, worstD = tol;
+    for (var k = range[0] + 1; k < range[1]; k++) {
+      var d = len > 0
+        ? Math.abs(vx * (a[1] - pts[k][1]) - (a[0] - pts[k][0]) * vy) / len
+        : Math.hypot(pts[k][0] - a[0], pts[k][1] - a[1]);
+      if (d > worstD) { worstD = d; worst = k; }
+    }
+    if (worst >= 0) {
+      keep[worst] = 1;
+      stack.push([range[0], worst], [worst, range[1]]);
+    }
+  }
+  var flat = [];
+  for (var k2 = 0; k2 < pts.length - 1; k2++)
+    if (keep[k2]) flat.push(pts[k2][0], pts[k2][1]);
+  return flat;
+}
+clipMasterySections();
 function kind(idx) { return nodeKind[idx]; }
 function nodeName(idx) { return nodeNames[idx]; }
 function startIndex() { return idToIndex[state.classStartId]; }
@@ -2349,24 +2582,76 @@ function renderScene(c, w, h, dpr) {
   c.beginPath();
   c.arc(w / 2 - vcx * scale, h / 2 - vcy * scale, 1470 * scale, 0, 7);
   c.stroke();
-  /* áreas das seções de mastery: hull arredondado pré-computado, um único
-     path (fill tênue + fio) atrás de conexões/calor, culling por bbox e
-     fade ao afastar pra árvore inteira (some em scale ≤ 0.02, cheio em
-     0.045) pra 435 áreas nunca virarem ruído. */
+  /* áreas das seções de mastery: tangente externa dos discos de
+     influência (raio MASTERY_AREA_R) dos membros = offset do hull
+     convexo: reta tangente deslocada pelo raio entre nós extremos,
+     arco circular de mesmo raio ao redor de cada extremo (mock 4).
+     Seção recortada (disco estrangeiro ou sobreposição com vizinha —
+     ver clipMasterySections) traça os anéis pré-computados do
+     contorno; as demais traçam tangente+arco exatos. Um único path
+     (fill tênue + fio finíssimo) atrás de conexões/calor, culling por
+     bbox e fade ao afastar pra árvore inteira (some em scale ≤ 0.02,
+     cheio em 0.045) pra 435 áreas nunca virarem ruído. Os discos
+     internos não são desenhados. */
   var sectionFade = Math.max(0, Math.min(1, (scale - 0.02) / 0.025));
   if (sectionFade > 0) {
-    var anyArea = false;
+    var anyArea = false, areaR = MASTERY_AREA_R * scale;
     c.beginPath();
     for (var sec = 0; sec < masterySections.length; sec++) {
       var section = masterySections[sec], bb = section.bbox;
       if (bb[2] < minX || bb[0] > maxX || bb[3] < minY || bb[1] > maxY)
         continue;
       anyArea = true;
-      var ol = section.outline;
-      for (var oi2 = 0; oi2 < ol.length; oi2 += 2) {
-        var sx = w / 2 + (ol[oi2] - vcx) * scale;
-        var sy = h / 2 + (ol[oi2 + 1] - vcy) * scale;
-        if (oi2 === 0) c.moveTo(sx, sy); else c.lineTo(sx, sy);
+      if (section.rings) {
+        for (var rk = 0; rk < section.rings.length; rk++) {
+          var ring = section.rings[rk];
+          for (var rp = 0; rp < ring.length; rp += 2) {
+            var rsx = w / 2 + (ring[rp] - vcx) * scale;
+            var rsy = h / 2 + (ring[rp + 1] - vcy) * scale;
+            if (rp === 0) c.moveTo(rsx, rsy); else c.lineTo(rsx, rsy);
+          }
+          c.closePath();
+        }
+        continue;
+      }
+      var hull = section.hull, hn = hull.length, hk;
+      function hullSX(p) { return w / 2 + (p[0] - vcx) * scale; }
+      function hullSY(p) { return h / 2 + (p[1] - vcy) * scale; }
+      if (hn === 1) {
+        c.moveTo(hullSX(hull[0]) + areaR, hullSY(hull[0]));
+        c.arc(hullSX(hull[0]), hullSY(hull[0]), areaR, 0, Math.PI * 2);
+      } else if (hn === 2) {
+        var pa = hull[0], pb = hull[1];
+        var plen = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]) || 1;
+        var pnx = -(pb[1] - pa[1]) / plen, pny = (pb[0] - pa[0]) / plen;
+        var pstart = Math.atan2(pny, pnx);
+        c.moveTo(hullSX(pa) + pnx * areaR, hullSY(pa) + pny * areaR);
+        c.arc(hullSX(pb), hullSY(pb), areaR,
+              pstart, pstart - Math.PI, true);
+        c.arc(hullSX(pa), hullSY(pa), areaR,
+              pstart - Math.PI, pstart - Math.PI * 2, true);
+      } else {
+        for (hk = 0; hk < hn; hk++) {
+          var prev = hull[(hk + hn - 1) % hn], cur = hull[hk],
+              next = hull[(hk + 1) % hn];
+          /* outward normals of the incoming/outgoing edges (hull is CCW) */
+          var inLen = Math.hypot(cur[0] - prev[0], cur[1] - prev[1]) || 1;
+          var outLen = Math.hypot(next[0] - cur[0], next[1] - cur[1]) || 1;
+          var a0 = Math.atan2(-(cur[0] - prev[0]) / inLen,
+                              (cur[1] - prev[1]) / inLen);
+          var a1 = Math.atan2(-(next[0] - cur[0]) / outLen,
+                              (next[1] - cur[1]) / outLen);
+          var delta = a1 - a0;
+          while (delta < 0) delta += Math.PI * 2;
+          while (delta > Math.PI * 2) delta -= Math.PI * 2;
+          if (hk === 0)
+            c.moveTo(hullSX(cur) + areaR * Math.cos(a0),
+                     hullSY(cur) + areaR * Math.sin(a0));
+          /* arc around the extreme node (exterior turning angle, the
+             short way around the outside); the canvas joins it to the
+             previous arc's end with the straight external tangent */
+          c.arc(hullSX(cur), hullSY(cur), areaR, a0, a0 + delta, false);
+        }
       }
       c.closePath();
     }
