@@ -132,9 +132,9 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
 <style>
   * { box-sizing: border-box; }
   :root{
-    --bg:#0d0b09; --panel:#171310; --panel2:#1f1a15; --line:#3a2f24;
+    --bg:#0a0806; --panel:#12100c; --panel2:#1a1611; --line:#33291d;
     --ink:#e8dcc4; --dim:#a89878; --gold:#c8a24a; --gold2:#f0d488;
-    --cyan:#57d7e8; --red:#e05252; --ok:#8fd07a;
+    --cyan:#2dd4bf; --teal:#0e7c86; --red:#e05252; --ok:#8fd07a;
   }
   html,body{ margin:0; background:var(--bg); color:var(--ink);
     font:15px/1.45 Georgia,"Times New Roman",serif; }
@@ -148,13 +148,25 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
   select,input[type="search"],textarea{ background:#100d0a; color:var(--ink);
     border:1px solid var(--line); border-radius:8px; padding:7px 10px; }
   label{ font-size:13px; color:var(--dim); }
-  header{ padding:14px 16px 10px; border-bottom:1px solid var(--line);
-    background:linear-gradient(180deg,#1a1510,#100d0a); }
-  header h1{ margin:0; font-size:21px; letter-spacing:.04em; color:var(--gold2);
-    font-variant:small-caps; }
-  header p{ margin:4px 0 0; color:var(--dim); font-size:13.5px; max-width:72ch; }
-  .controls{ display:flex; flex-wrap:wrap; gap:10px 14px; align-items:end;
-    padding:12px 16px; border-bottom:1px solid var(--line); background:var(--panel); }
+  header{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center;
+    padding:9px 14px; border-bottom:1px solid var(--line); background:#0d0b08; }
+  header h1{ margin:0; font-size:15px; letter-spacing:.06em; color:var(--gold2);
+    font-variant:small-caps; font-weight:normal; white-space:nowrap; }
+  header .hint{ color:var(--dim); font-size:12.5px; }
+  .controls{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center;
+    padding:8px 14px; border-bottom:1px solid var(--line); background:#0d0b08; }
+  .controls .field{ flex-direction:row; align-items:center; gap:7px; }
+  .controls label{ letter-spacing:.05em; }
+  #heatToggle{ border-radius:999px; }
+  #heatToggle[aria-pressed="true"]{ background:#2a1608; border-color:#c2611d; color:#f5a63c; }
+  .order-strip{ display:flex; flex-wrap:wrap; gap:6px; align-items:center;
+    padding:7px 14px; border-bottom:1px solid var(--line); background:#0a0806;
+    font-size:13px; color:var(--dim); }
+  .order-strip .chip-btn{ border-radius:999px; padding:4px 11px; min-height:32px;
+    font-size:13px; background:#14110d; }
+  .order-strip .chip-btn.next{ border-color:var(--cyan); color:var(--cyan);
+    background:rgba(20,60,58,.45); }
+  .order-strip .chip-btn.done{ opacity:.55; }
   .field{ display:flex; flex-direction:column; gap:4px; }
   .seg{ display:flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; }
   .seg button{ border:0; border-radius:0; }
@@ -163,21 +175,28 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
   .intentions label{ display:inline-flex; gap:6px; align-items:center; min-height:38px;
     color:var(--ink); font-size:13.5px; cursor:pointer; }
   .intentions input{ width:18px; height:18px; accent-color:var(--gold); }
-  main{ display:grid; grid-template-columns:minmax(0,1fr) 340px; }
-  #stage{ position:relative; height:calc(100dvh - 210px); min-height:480px;
-    background:radial-gradient(1200px 800px at 50% 42%,#1c1712 0%,#0d0b09 70%); }
+  main{ display:block; }
+  #stage{ position:relative; height:calc(100dvh - 184px); min-height:470px;
+    background:radial-gradient(1200px 820px at 50% 46%,#14100b 0%,#0a0806 72%); }
   #tree{ position:absolute; inset:0; width:100%; height:100%; display:block;
     touch-action:none; cursor:grab; }
   #tree:active{ cursor:grabbing; }
-  .stage-tools{ position:absolute; left:10px; bottom:10px; display:flex; gap:8px; flex-wrap:wrap; }
-  .legend{ position:absolute; right:10px; top:10px; background:rgba(16,13,10,.88);
-    border:1px solid var(--line); border-radius:10px; padding:8px 11px; font-size:12.5px;
-    color:var(--dim); max-width:230px; }
+  .stage-tools{ position:absolute; right:10px; bottom:12px; display:flex; gap:7px; flex-wrap:wrap;
+    justify-content:flex-end; }
+  .stage-tools button{ border-radius:999px; background:rgba(18,15,11,.88); font-size:13px; }
+  .zoom-tools{ position:absolute; right:10px; top:14px; display:flex; flex-direction:column; gap:7px; }
+  .zoom-tools button{ width:38px; height:38px; min-height:38px; border-radius:50%; padding:0;
+    background:rgba(18,15,11,.88); font-size:17px; line-height:1; }
+  .legend{ position:absolute; left:12px; bottom:12px; background:rgba(12,10,7,.82);
+    border:1px solid rgba(51,41,29,.8); border-radius:8px; padding:8px 11px; font-size:12px;
+    color:var(--dim); width:248px; max-width:calc(100vw - 24px); }
   .legend b{ color:var(--ink); font-weight:normal; }
-  .heatbar{ height:8px; border-radius:4px; margin:5px 0 3px;
-    background:linear-gradient(90deg,#2b4bd8,#1fb6a6,#57c84a,#e8d33a,#ef8a2a,#e83a2a); }
-  aside{ border-left:1px solid var(--line); background:var(--panel);
-    padding:14px 16px 20px; overflow:auto; max-height:calc(100dvh - 210px); }
+  .heatbar{ height:7px; border-radius:4px; margin:2px 0 5px;
+    background:linear-gradient(90deg,#4a120a,#8c2010,#c44012,#e86e1c,#f5a636,#ffd66e,#fff4c8); }
+  aside{ display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+    gap:6px 30px; border-top:1px solid var(--line); background:var(--panel);
+    padding:16px 18px 22px; }
+  aside section{ min-width:0; }
   aside h2{ font-size:15px; font-variant:small-caps; letter-spacing:.05em;
     color:var(--gold2); margin:18px 0 8px; }
   aside h2:first-child{ margin-top:0; }
@@ -209,8 +228,8 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
   details code{ color:var(--gold2); }
   footer{ padding:0 16px 22px; color:var(--dim); font-size:12.5px; background:#100d0a; }
   .order-badge{ display:inline-flex; align-items:center; justify-content:center;
-    width:22px; height:22px; border-radius:50%; background:#3a2c14;
-    border:1px solid var(--gold); color:var(--gold2); margin-right:8px;
+    width:22px; height:22px; border-radius:50%; background:var(--teal);
+    border:1px solid #0a0a08; color:#fff; margin-right:8px;
     font-size:13px; vertical-align:-6px; }
   ul.plain li.next button{ border-color:var(--gold); background:#2a2113; color:var(--gold2); }
   ul.plain li.done button{ opacity:.62; }
@@ -230,27 +249,30 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
   #lastAction{ font-size:13px; color:var(--dim); background:#100d0a;
     border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
   @media (max-width:900px){
-    main{ grid-template-columns:1fr; }
-    #stage{ height:62dvh; min-height:420px; }
-    aside{ border-left:0; border-top:1px solid var(--line); max-height:none; overflow:visible; }
-    .legend{ display:none; }
+    #stage{ height:60dvh; min-height:420px; }
+    .legend{ width:205px; font-size:11.5px; }
+    header .hint{ display:none; }
+    header{ padding:7px 10px; }
+    .controls{ padding:7px 10px; gap:7px 10px; }
+    .controls select{ max-width:172px; }
+    .controls .field > label{ display:none; }
+    .controls .field:first-child > label{ display:inline; }
+    .intentions{ gap:2px 10px; }
+    .intentions label{ min-height:32px; font-size:13px; }
+    .order-strip{ padding:6px 10px; gap:5px; }
+    .order-strip .chip-btn{ min-height:30px; padding:3px 9px; font-size:12.5px; }
   }
 </style>
 </head>
 <body>
 <header>
-  <h1>PoE2 Skill Tree — mapa clicável</h1>
-  <p>Representação física da árvore passiva real do Path of Exile 2 (dados oficiais GGG, 1.0.0-preview).
-     Clique nas bolinhas para marcar onde você está e para onde vai; o heat map irradia cor pelas
-     conexões mostrando sinergia potencial da build escolhida. Os notáveis-alvo da build aparecem
-     numerados na ordem de pegar, e cada nó Attribute alocado deixa você marcar Str, Dex ou Int.
-     É uma superfície de comunicação
-     entre você e a sua IA — exporte o estado em JSON e cole na conversa.</p>
+  <h1>PoE2 Skill Tree</h1>
+  <span class="hint">árvore passiva real (GGG 1.0.0-preview) · clique num anel para marcar onde você está e para onde vai · arraste, roda do mouse ou pinça para zoom · exporte o estado em JSON e cole na conversa com a sua IA</span>
 </header>
 
 <div class="controls">
   <div class="field">
-    <label for="buildSelect">Build / intenção (dropdown)</label>
+    <label for="buildSelect">BUILD</label>
     <select id="buildSelect"></select>
   </div>
   <div class="field">
@@ -266,39 +288,41 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     </div>
   </div>
   <div class="field">
-    <label>Heat map</label>
-    <button id="heatToggle" aria-pressed="true">Heat map: ligado</button>
+    <button id="heatToggle" aria-pressed="true">Calor de sinergia</button>
   </div>
   <div class="field">
-    <label>Intenções combináveis (somam à build)</label>
+    <label>Intenções (somam à build)</label>
     <div class="intentions" id="intentions"></div>
   </div>
 </div>
+
+<div class="order-strip" id="orderStrip" aria-label="Ordem de pegar dos notáveis-alvo da build"></div>
 
 <main>
   <section id="stage" aria-label="Árvore passiva clicável">
     <canvas id="tree"></canvas>
     <div class="legend" aria-hidden="true">
-      <b>Heat map de sinergia</b>
       <div class="heatbar"></div>
-      frio → quente = potencial para a build ativa, esfriando com a distância em pontos.
-      <br><span style="color:var(--gold2)">●</span> alocado ·
-      <span style="color:var(--cyan)">◎</span> alvo ·
-      <span style="color:#fff">◎</span> selecionado ·
-      <span style="color:var(--gold2)">①②③</span> ordem de pegar dos notáveis-alvo
+      sinergia fraca → forte · esfria com a distância
+      <br><span style="color:#ffd977">●</span> alocado ·
+      <span style="color:var(--cyan)">●</span> alvo ·
+      <span style="color:#c8a24a">◇</span> sugestão (depois, sem ordem)
+    </div>
+    <div class="zoom-tools">
+      <button id="zoomIn" aria-label="Aproximar">+</button>
+      <button id="zoomOut" aria-label="Afastar">−</button>
+      <button id="zoomFit" aria-label="Árvore inteira" title="Árvore inteira">◎</button>
     </div>
     <div class="stage-tools">
-      <button id="zoomFit">Árvore inteira</button>
       <button id="zoomStart">Início da classe</button>
-      <button id="zoomIn" aria-label="Aproximar">＋</button>
-      <button id="zoomOut" aria-label="Afastar">－</button>
     </div>
   </section>
 
   <aside>
+   <section>
     <h2>Nó selecionado</h2>
     <p id="nodeName">Nenhum nó</p>
-    <p id="nodeKind">Clique numa bolinha da árvore, ou busque pelo nome abaixo.</p>
+    <p id="nodeKind">Clique num anel da árvore, ou busque pelo nome abaixo.</p>
     <ul id="nodeStats"></ul>
     <div id="nodeMeta"></div>
     <div id="attrChoice"></div>
@@ -309,6 +333,8 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
       <button id="btnRemove">Remover</button>
     </div>
 
+   </section>
+   <section>
     <h2>Notáveis-alvo da build — ordem de pegar</h2>
     <p class="kv" id="buildTargetsNote"></p>
     <ul class="plain" id="buildTargets"></ul>
@@ -325,6 +351,8 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
       <button id="btnClearTargets">Limpar alvos</button>
     </div>
 
+   </section>
+   <section>
     <h2>Atributos alocados (Str / Dex / Int)</h2>
     <p class="kv" id="attrSummary"></p>
     <div id="attrList"></div>
@@ -333,6 +361,8 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     <input type="search" id="search" placeholder="Ex.: Mighty Tower, shield, warcry…" aria-label="Buscar nó por nome ou efeito" style="width:100%">
     <div id="searchResults"></div>
 
+   </section>
+   <section>
     <h2>Exportar / importar (ponte com a IA)</h2>
     <div class="row">
       <button id="btnCopy" class="primary">Copiar estado JSON</button>
@@ -352,6 +382,7 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     <p class="kv">Este arquivo solto <b>não sincroniza sozinho</b> com Muse nem com nenhuma IA.
       O caminho é: copie o estado JSON → cole na conversa → a IA responde com análise,
       distâncias e, se quiser, uma build JSON para você importar aqui.</p>
+   </section>
   </aside>
 </main>
 
@@ -757,7 +788,7 @@ function computeHeat() {
   }
 }
 function heatColor(h, alpha) {
-  var stops = [[43,75,216],[31,182,166],[87,200,74],[232,211,58],[239,138,42],[232,58,42]];
+  var stops = [[74,18,10],[140,32,16],[196,64,18],[232,110,28],[245,166,54],[255,214,110],[255,244,200]];
   var x = Math.min(0.999, Math.max(0, h)) * (stops.length - 1), s = Math.floor(x), f = x - s;
   var c1 = stops[s], c2 = stops[s + 1];
   return "rgba(" + Math.round(c1[0] + (c2[0] - c1[0]) * f) + "," +
@@ -782,53 +813,61 @@ function toWorld(px, py) {
   var w = +canvas.dataset.w, h = +canvas.dataset.h;
   return [view.cx + (px - w / 2) / view.scale, view.cy + (py - h / 2) / view.scale];
 }
-var KIND_R = { 0: 62, 1: 105, 2: 150, 3: 95, 4: 130, 5: 170 }; // world units
+var KIND_R = { 0: 46, 1: 78, 2: 118, 3: 72, 4: 96, 5: 130 }; // world units
+var KIND_R_MIN = { 0: 1.25, 1: 2.0, 2: 3.0, 3: 1.9, 4: 2.5, 5: 3.4 };
+var KIND_R_MAX = { 0: 7, 1: 11, 2: 16, 3: 10, 4: 13, 5: 15 };
+var KIND_RING = { 0: "rgba(143,123,95,.48)", 1: "rgba(172,133,76,.58)",
+  2: "rgba(196,154,88,.72)", 3: "rgba(84,150,158,.62)",
+  4: "rgba(150,128,94,.22)", 5: "rgba(200,162,74,.85)" };
 function draw() {
   var dpr = +canvas.dataset.dpr || 1, w = +canvas.dataset.w, h = +canvas.dataset.h;
   if (!w) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
   var b = bfs(), selPath = state.selected >= 0 ? pathTo(state.selected, b) : null;
-  var selEdges = {};
-  if (selPath) for (i = 0; i + 1 < selPath.length; i++)
-    selEdges[Math.min(selPath[i], selPath[i + 1]) + ":" + Math.max(selPath[i], selPath[i + 1])] = true;
   var margin = 260 / view.scale;
   function visible(x, y) {
     var dx = Math.abs(x - view.cx), dy = Math.abs(y - view.cy);
     return dx < w / 2 / view.scale + margin && dy < h / 2 / view.scale + margin;
   }
-  /* base edges */
-  ctx.lineWidth = Math.max(1, 14 * view.scale);
+  /* círculo central dos inícios de classe */
+  var cc = toScreen(0, 0);
+  ctx.strokeStyle = "rgba(200,162,74,.16)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cc[0], cc[1], 1470 * view.scale, 0, 7); ctx.stroke();
+  /* conexões: linhas retas entre as posições reais — os ângulos da árvore */
+  var lwBase = Math.min(1.5, Math.max(0.6, 26 * view.scale));
+  ctx.lineCap = "round";
   for (i = 0; i < TREE_EDGES.length; i++) {
     var A = TREE_NODES[TREE_EDGES[i][0]], B = TREE_NODES[TREE_EDGES[i][1]];
     if (!visible(A[1], A[2]) && !visible(B[1], B[2])) continue;
     var pa = toScreen(A[1], A[2]), pb = toScreen(B[1], B[2]);
     var bothAlloc = (state.allocated[TREE_EDGES[i][0]] || TREE_EDGES[i][0] === startIndex()) &&
                     (state.allocated[TREE_EDGES[i][1]] || TREE_EDGES[i][1] === startIndex());
-    ctx.strokeStyle = bothAlloc ? "rgba(240,212,136,.95)" : "rgba(122,104,76,.38)";
+    ctx.strokeStyle = bothAlloc ? "rgba(245,200,107,.95)" : "rgba(146,124,94,.20)";
+    ctx.lineWidth = bothAlloc ? lwBase + 0.7 : lwBase;
     ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke();
   }
-  /* heat irradiation over connections */
+  /* calor irradiando pelos caminhos: vermelho-escuro → laranja → amarelo-branco */
   if (state.heatOn) {
+    var zoomK = Math.min(2.1, Math.max(1, view.scale / 0.03));
     for (var pass = 0; pass < 2; pass++) {
       for (i = 0; i < TREE_EDGES.length; i++) {
         var ia = TREE_EDGES[i][0], ib = TREE_EDGES[i][1];
         if (state.allocated[ia] && state.allocated[ib]) continue;
-        var eh = (heat[ia] + heat[ib]) / 2;
-        if (eh < 0.16) continue;
+        var eh = Math.pow((heat[ia] + heat[ib]) / 2, 0.68);
+        if (eh < 0.13) continue;
         var NA = TREE_NODES[ia], NB = TREE_NODES[ib];
         if (!visible(NA[1], NA[2]) && !visible(NB[1], NB[2])) continue;
         var qa = toScreen(NA[1], NA[2]), qb = toScreen(NB[1], NB[2]);
-        ctx.strokeStyle = heatColor(eh, pass === 0 ? 0.16 + eh * 0.30 : 0.35 + eh * 0.60);
-        ctx.lineWidth = pass === 0 ? 3 + eh * 13 : 1.2 + eh * 3.4;
-        ctx.lineCap = "round";
+        ctx.strokeStyle = heatColor(eh, pass === 0 ? 0.16 + eh * 0.42 : 0.42 + eh * 0.58);
+        ctx.lineWidth = (pass === 0 ? 3.0 + eh * 9.0 : 1.1 + eh * 2.7) * zoomK;
         ctx.beginPath(); ctx.moveTo(qa[0], qa[1]); ctx.lineTo(qb[0], qb[1]); ctx.stroke();
       }
     }
   }
-  /* selected shortest path */
+  /* caminho mais curto até o nó selecionado */
   if (selPath && selPath.length > 1) {
-    ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.6; ctx.setLineDash([6, 5]);
     ctx.beginPath();
     selPath.forEach(function (idx, k) {
       var p = toScreen(TREE_NODES[idx][1], TREE_NODES[idx][2]);
@@ -836,7 +875,7 @@ function draw() {
     });
     ctx.stroke(); ctx.setLineDash([]);
   }
-  /* nodes */
+  /* nós: só um anel fino em volta de cada skill, sem bola preenchida */
   var build = activeBuild(), buildTargetNames = {}, buildTargetOrder = {};
   if (build) {
     (build.targetNotables || []).forEach(function (n, k) {
@@ -849,59 +888,72 @@ function draw() {
     var nd = TREE_NODES[i];
     if (!visible(nd[1], nd[2])) continue;
     var p = toScreen(nd[1], nd[2]), k = nd[3];
-    var r = Math.max(k === 0 ? 2.2 : 3.2, KIND_R[k] * view.scale);
-    if (state.heatOn && heat[i] > 0.22 && !state.allocated[i] && k !== 4 && k !== 5) {
-      ctx.fillStyle = heatColor(heat[i], 0.20 + heat[i] * 0.35);
-      ctx.beginPath(); ctx.arc(p[0], p[1], r * (1.9 + heat[i]), 0, 7); ctx.fill();
-    }
+    var r = Math.min(KIND_R_MAX[k], Math.max(KIND_R_MIN[k], KIND_R[k] * view.scale));
+    var ring = KIND_RING[k];
+    if (state.allocated[i]) ring = "#ffd977";
+    else if (state.heatOn && heat[i] > 0.08 && k !== 4 && k !== 5)
+      ring = heatColor(Math.pow(heat[i], 0.68), 0.65 + heat[i] * 0.35);
+    else if (k === 5 && i !== startIndex()) ring = "rgba(150,128,94,.55)";
+    /* interior escuro + anel fino */
     ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7);
-    if (state.allocated[i]) ctx.fillStyle = "#f0d488";
-    else if (k === 5) ctx.fillStyle = i === startIndex() ? "#c8a24a" : "#4a3d2c";
-    else if (k === 2) ctx.fillStyle = "#7a4a8c";
-    else if (k === 1) ctx.fillStyle = "#8c6a34";
-    else if (k === 3) ctx.fillStyle = "#2e7d86";
-    else if (k === 4) ctx.fillStyle = "rgba(90,78,60,.35)";
-    else ctx.fillStyle = "#5c4f3a";
+    ctx.fillStyle = k === 4 ? "rgba(10,8,6,.25)" : "rgba(10,8,6,.88)";
     ctx.fill();
-    ctx.strokeStyle = k === 4 ? "rgba(140,120,90,.5)" : "#0d0b09";
-    ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.strokeStyle = ring;
+    ctx.lineWidth = state.allocated[i] ? 1.9 : (k >= 1 ? 1.25 : 1.0);
+    ctx.stroke();
+    /* pontinho central no lugar do ícone */
+    if (k !== 4 && r > 4.6) {
+      ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(0.9, r * 0.22), 0, 7);
+      ctx.fillStyle = ring; ctx.fill();
+    }
     if (buildTargetNames[nd[4]] && !buildTargetOrder[nd[4]] && !state.allocated[i] && k === 1) {
-      ctx.strokeStyle = "rgba(240,212,136,.85)"; ctx.lineWidth = 1.6;
+      ctx.strokeStyle = "rgba(240,212,136,.8)"; ctx.lineWidth = 1.3;
       ctx.beginPath();
-      ctx.moveTo(p[0], p[1] - r - 5); ctx.lineTo(p[0] + r + 5, p[1]);
-      ctx.lineTo(p[0], p[1] + r + 5); ctx.lineTo(p[0] - r - 5, p[1]);
+      ctx.moveTo(p[0], p[1] - r - 4); ctx.lineTo(p[0] + r + 4, p[1]);
+      ctx.lineTo(p[0], p[1] + r + 4); ctx.lineTo(p[0] - r - 4, p[1]);
       ctx.closePath(); ctx.stroke();
     }
-    if (buildTargetOrder[nd[4]] && k === 1 && view.scale > 0.015) {
-      /* numbered badge: the order to take the build's target notables */
-      var bx = p[0] + r + 5, by = p[1] - r - 5;
-      ctx.beginPath(); ctx.arc(bx, by, 9, 0, 7);
-      ctx.fillStyle = state.allocated[i] ? "#4a5d3a" : "#c8a24a"; ctx.fill();
-      ctx.strokeStyle = "#0d0b09"; ctx.lineWidth = 1.2; ctx.stroke();
-      ctx.font = "bold 11px Georgia,serif"; ctx.textAlign = "center";
-      ctx.textBaseline = "middle"; ctx.fillStyle = "#171310";
+    if (buildTargetOrder[nd[4]] && k === 1) {
+      /* badge teal numerado: a ordem de pegar os notáveis-alvo */
+      var bx = p[0] + r + 4, by = p[1] - r - 4;
+      ctx.beginPath(); ctx.arc(bx, by, 8, 0, 7);
+      ctx.fillStyle = state.allocated[i] ? "#14532d" : "#0e7c86"; ctx.fill();
+      ctx.strokeStyle = "rgba(10,8,6,.9)"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.font = "bold 10.5px Georgia,serif"; ctx.textAlign = "center";
+      ctx.textBaseline = "middle"; ctx.fillStyle = "#fff";
       ctx.fillText(String(buildTargetOrder[nd[4]]), bx, by + 0.5);
       ctx.textBaseline = "alphabetic";
     }
     if (state.targets[i]) {
-      ctx.strokeStyle = "#57d7e8"; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.arc(p[0], p[1], r + 5, 0, 7); ctx.stroke();
+      ctx.strokeStyle = "#2dd4bf"; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(p[0], p[1], r + 4, 0, 7); ctx.stroke();
     }
     if (i === state.selected) {
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.arc(p[0], p[1], r + 9, 0, 7); ctx.stroke();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(p[0], p[1], r + 7, 0, 7); ctx.stroke();
     }
-    var showLabel = (k === 5) || (k === 2 && view.scale > 0.03) ||
-      (k === 1 && view.scale > 0.078) ||
-      ((state.allocated[i] || state.targets[i] || i === state.selected) && view.scale > 0.038 && k !== 0);
+    var showLabel = (k === 5 && view.scale > 0.017) ||
+      (k === 2 && (view.scale > 0.04 ||
+        (view.scale > 0.02 && nd[1] * nd[1] + nd[2] * nd[2] > 81000000))) ||
+      (k === 1 && view.scale > 0.085) ||
+      ((state.allocated[i] || state.targets[i] || i === state.selected) && view.scale > 0.05 && k !== 0);
     if (showLabel) {
-      ctx.font = (k === 5 ? "600 13px" : "12px") + " Georgia,serif";
+      var label = (k === 5 || k === 2)
+        ? nodeName(i).replace(" (início)", "").toUpperCase() : nodeName(i);
+      ctx.font = (k === 5 ? "10.5px" : k === 2 ? "9.5px" : "12px") + " Georgia,serif";
+      try { ctx.letterSpacing = (k === 5 || k === 2) ? "1.2px" : "0px"; } catch (e) {}
+      var lx = p[0], ly = p[1] + r + 12;
       ctx.textAlign = "center";
-      ctx.fillStyle = "rgba(13,11,9,.75)";
-      var label = nodeName(i), tw = ctx.measureText(label).width;
-      ctx.fillRect(p[0] - tw / 2 - 4, p[1] + r + 3, tw + 8, 16);
-      ctx.fillStyle = k === 5 ? "#f0d488" : "#e8dcc4";
-      ctx.fillText(label, p[0], p[1] + r + 15);
+      if (k === 5) {
+        /* nome da classe para fora do círculo central, sem colidir com os vizinhos */
+        var ang = Math.atan2(nd[2], nd[1]), out = 34;
+        lx = p[0] + Math.cos(ang) * out;
+        ly = p[1] + Math.sin(ang) * out + 3;
+        ctx.textAlign = Math.cos(ang) > 0.35 ? "left" : Math.cos(ang) < -0.35 ? "right" : "center";
+      }
+      ctx.fillStyle = k === 2 ? "rgba(232,220,196,.85)" : "#e8dcc4";
+      ctx.fillText(label, lx, ly);
+      try { ctx.letterSpacing = "0px"; } catch (e) {}
     }
   }
 }
@@ -976,6 +1028,13 @@ function handleClick(px, py) {
   } else state.pendingAlloc = -1;
   refresh();
 }
+function fitView() {
+  var w = +canvas.dataset.w, h = +canvas.dataset.h;
+  if (!w || !h) return;
+  view.cx = -80; view.cy = 130; /* centro dos limites reais da árvore */
+  view.scale = Math.min(w / 26200, h / 25800) * 0.99;
+  draw();
+}
 function centreOn(idx, scale) {
   view.cx = TREE_NODES[idx][1]; view.cy = TREE_NODES[idx][2];
   if (scale) view.scale = scale;
@@ -1037,7 +1096,7 @@ function renderPanel() {
     $("nodeMeta").innerHTML = meta;
   } else {
     $("nodeName").textContent = "Nenhum nó";
-    $("nodeKind").textContent = "Clique numa bolinha da árvore, ou busque pelo nome abaixo.";
+    $("nodeKind").textContent = "Clique num anel da árvore, ou busque pelo nome abaixo.";
     $("nodeStats").innerHTML = ""; $("nodeMeta").innerHTML = "";
   }
   /* Attribute choice for the selected node (Str / Dex / Int) */
@@ -1118,6 +1177,16 @@ function renderPanel() {
     var t = findNotable(name);
     if (nextOrder < 0 && t >= 0 && !state.allocated[t]) nextOrder = k;
   });
+  $("orderStrip").innerHTML = bt.length
+    ? "<span>Ordem de pegar:</span>" + bt.map(function (name, k) {
+        var t = findNotable(name);
+        if (t < 0) return "";
+        var done = !!state.allocated[t], isNext = k === nextOrder;
+        return '<button class="chip-btn' + (done ? " done" : isNext ? " next" : "") +
+          '" data-centre="' + t + '">' + (k + 1) + ". " + esc(name) + " · " +
+          (done ? "✓" : b.dist[t] + " pts") + "</button>";
+      }).join("")
+    : "<span>Ordem de pegar: selecione uma build no dropdown.</span>";
   $("buildTargetsNote").textContent = build
     ? "Sim: a lista está na ordem de pegar — 1 primeiro, depois 2, 3… " +
       "O próximo da fila está destacado; a distância é da sua alocação atual."
@@ -1238,7 +1307,7 @@ $("modeLook").addEventListener("click", function () { setMode("look"); });
 $("heatToggle").addEventListener("click", function () {
   state.heatOn = !state.heatOn;
   $("heatToggle").setAttribute("aria-pressed", state.heatOn);
-  $("heatToggle").textContent = "Heat map: " + (state.heatOn ? "ligado" : "desligado");
+  $("heatToggle").textContent = state.heatOn ? "Calor de sinergia" : "Calor de sinergia (off)";
   draw(); renderPanel();
 });
 $("btnAlloc").addEventListener("click", function () {
@@ -1274,11 +1343,7 @@ $("btnClearTargets").addEventListener("click", function () {
   state.lastAction = "Alvos limpos. Desfazer traz tudo de volta.";
   refresh();
 });
-$("zoomFit").addEventListener("click", function () {
-  view.cx = 0; view.cy = 0;
-  view.scale = Math.min(+canvas.dataset.w / 34000, +canvas.dataset.h / 30000);
-  draw();
-});
+$("zoomFit").addEventListener("click", fitView);
 $("zoomStart").addEventListener("click", function () { centreOn(startIndex(), 0.105); });
 $("zoomIn").addEventListener("click", function () {
   zoomAt(+canvas.dataset.w / 2, +canvas.dataset.h / 2, 1.35); });
@@ -1497,6 +1562,7 @@ $("importFile").addEventListener("change", function (e) {
 /* ── Boot ───────────────────────────────────────────────────────────────── */
 window.addEventListener("resize", resize);
 resize();
+fitView(); /* abre com a árvore inteira na tela, como na versão salva */
 refresh();
 </script>
 </body>
