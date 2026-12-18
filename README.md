@@ -23,9 +23,16 @@ heat-map logic.
 - **Builds dropdown.** Intentions are builds you supply, combinable and
   switchable off. Shield Wall ships as the first preset. Target notables are
   numbered in taking order, with the next one highlighted and distances shown.
-- **Synergy heat map.** Color irradiates through connections by potential
-  synergy: node keywords, stat magnitudes, node type, relevance to the active
-  build/intentions, and graph distance. Clicking a hot node explains why.
+- **Synergy heat map.** Rings show direct affinity. Connections show nearby
+  influence discounted by distance. Targets carry no score bonus. The panel
+  explains signed effects, conditions and uncertain matches.
+- **Point planner.** Compare top shortest paths by signed affinity per new
+  passive point, inspect detours and count shared target paths once. Set a
+  budget and optional character totals in Próximos pontos. Estimates depend
+  on English stat patterns and do not simulate DPS.
+- **Verification.** Run `node verify.cjs` without dependencies. See the
+  [Muse handoff](HANDOFF-MUSE.md) for the scoring rules, limitations,
+  geometry diagnostics and regression cases. Mastery membership is inferred.
 - **Attribute choices.** Each allocated Attribute node records Strength,
   Dexterity, or Intelligence as a colored inner dot (red/green/blue). An
   allocated Attribute with no stat chosen *breathes* — a slow expanding and
