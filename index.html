@@ -100,6 +100,17 @@ BUILD DROPDOWN FORMAT  (builds are supplied by the user, via their AI)
   Special case: the term "shield" ignores "energy shield" occurrences;
   use the term "energy shield" to score those. The dropdown always starts
   with "Desligado / nenhum" (off) and then Shield Wall; keep that order.
+  Builtins today: Shield Wall (Warrior, the default selection) and
+  Charged Slash / Cyclone (Duelist Master at Arms, longsword + Cyclone +
+  lightning — the most popular 1.0 build per poe.ninja 2026-12-14, added
+  2026-12-18 as a surprise for a friend; NOT selected by default, and no
+  suggestedAttribute because its Str/Dex requirements are balanced).
+  Notable names in a build may be a class-override display name:
+  NOTABLE_ALIASES maps Duelist names (Guts and Glory, Armed to the Teeth,
+  Effortless Grace) to the base names in the embedded tree (Remorseless,
+  Ricochet, Feel no Pain — same node ids), and findNotable resolves
+  duplicate notable names (Devastation, Strike True) to the candidate
+  nearest the allocation/class start.
   Extra combinable "intentions" (checkboxes) add their keyword weights on
   top of the selected build; with everything off the tree is clean.
 
@@ -753,6 +764,24 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     Brutal → Smash → Singular Purpose → Crushing Verdict → Towering Shield → Defender's Resolve →
     Groundbreaking. <code>laterNotables</code> são notáveis para depois, <strong>sem ordem
     fechada</strong> (aparecem sem número, em “Depois, sem ordem fechada”).</p>
+    <p><strong>Builds embutidas hoje:</strong> Shield Wall (Warrior, a selecionada ao abrir) e
+    <strong>Charged Slash / Cyclone (Duelist)</strong> — espada de duas mãos (longsword) +
+    Cyclone (o tornado) + lightning, a build mais popular do 1.0 (Charged Slash era a skill
+    mais usada no poe.ninja em 14/12/2026, ~11.300 personagens), adicionada em 18/12/2026 como
+    surpresa para um amigo: ela entra no dropdown, <strong>não</strong> é selecionada por
+    padrão e não crava <code>suggestedAttribute</code> (requisitos Str/Dex equilibrados).
+    Ordem dela (guia do arpgdb seguindo o Ronarray, 14/12/2026): Guts and Glory → Armed to
+    the Teeth → Devastation → Effortless Grace → Finality → Overwhelm → Colossal Weapon →
+    Blazing Arms → Curved Weapon → Battle Dance → Perpetual Motion → Crushing Judgement →
+    Spirit of Daresso → Ripping Blade → Battle Trance → Heavy Drinker → Tempered Defences →
+    For Battle → Mass Hysteria → Heavy Blade. Três desses nomes são o nome que o
+    <strong>Duelist</strong> vê no jogo; na árvore embutida (nome base do export) os mesmos
+    nós se chamam Remorseless, Ricochet e Feel no Pain — <code>NOTABLE_ALIASES</code> resolve
+    o alias na busca, no bônus de calor e nos crachás, e a lista mantém o nome do Duelist.
+    Nome de notável duplicado na árvore (Devastation, Strike True) resolve para o candidato
+    mais perto da alocação/início de classe. Quem já tinha estado salvo ganha a build nova no
+    dropdown sem perder nada: o autosave não guarda a lista de embutidas, só o
+    <code>buildId</code> selecionado e as builds importadas.</p>
     <p>Keyword = substring case-insensitive sobre nome + stats; peso negativo penaliza. Caso especial:
     <code>"shield"</code> ignora ocorrências de "energy shield" (use <code>"energy shield"</code>
     para pontuar essas). Intenções combináveis (checkboxes) somam pesos por cima da build; tudo
@@ -931,6 +960,41 @@ var BUILTIN_BUILDS = [
       "Polished Iron", "Roaring Cries", "Vocal Empowerment", "Admonisher",
       "Reverberating Impact", "Unyielding", "Beef", "Bolstering Yell"],
     notes: "Shield Wall: dano vem da Armour do escudo; block/armour/warcry/stun primeiro, melee/Strength de apoio. Singular Purpose é fase de leveling com arma de duas mãos. A lista numerada é a ordem de pegar; os demais notáveis ficam para depois, sem ordem fechada. Antes de confirmar um caminho, confira a prévia: ela lista cada nó de viagem que entra junto (ex.: nós de Block a caminho do Towering Shield)."
+  },
+  {
+    /* Longsword (espada de duas mãos) + tornado (Cyclone) + lightning
+       (Charged Slash): a build mais popular do 1.0 — Charged Slash era a
+       skill mais usada do jogo no poe.ninja em 14/12/2026 (~11.300
+       personagens), no Duelist Master at Arms. Ordem de notáveis do guia
+       do arpgdb seguindo o Ronarray (Trinity Cyclone / Charged Slash),
+       14/12/2026. Não é o padrão da ferramenta: Shield Wall continua
+       selecionada ao abrir; esta entra só no dropdown. */
+    id: "charged-slash-cyclone",
+    name: "Charged Slash / Cyclone (Duelist)",
+    classStart: "Mercenary / Duelist",
+    /* Sem suggestedAttribute de propósito: os requisitos são Str/Dex
+       equilibrados (Cyclone pede 24/24), então nenhum stat é cravado
+       como sugestão — a escolha é pelo próximo requisito de gema/arma. */
+    keywords: {
+      "sword": 10, "two handed": 6, "lightning": 6, "shock": 5,
+      "melee": 5, "attack speed": 4, "attack damage": 3,
+      "physical damage": 3, "elemental damage": 3, "area of effect": 3,
+      "rage": 3, "leech": 3, "strike": 3, "maximum life": 2,
+      "movement speed": 1, "armour": 1, "evasion": 1,
+      "bow": -8, "minion": -8, "spell": -6, "shield": -3
+    },
+    /* targetNotables IS the order to take them: 1 first, then 2, 3…
+       Guts and Glory / Armed to the Teeth / Effortless Grace são os nomes
+       que o Duelist vê no jogo; na árvore embutida (nome base do export)
+       esses nós são Remorseless / Ricochet / Feel no Pain — o alias em
+       NOTABLE_ALIASES resolve, e a lista mostra o nome do Duelist. */
+    targetNotables: ["Guts and Glory", "Armed to the Teeth", "Devastation",
+      "Effortless Grace", "Finality", "Overwhelm", "Colossal Weapon",
+      "Blazing Arms", "Curved Weapon", "Battle Dance", "Perpetual Motion",
+      "Crushing Judgement", "Spirit of Daresso", "Ripping Blade",
+      "Battle Trance", "Heavy Drinker", "Tempered Defences", "For Battle",
+      "Mass Hysteria", "Heavy Blade"],
+    notes: "Charged Slash / Cyclone (Duelist Master at Arms, espada de duas mãos): a build mais popular do 1.0 — Charged Slash era a skill mais usada do jogo no poe.ninja em 14/12/2026 (~11.300 personagens). Como joga: segura Bloodied Blade pra entrar em Ready Stance (gera Rage) e solta Charged Slash, que gira e solta raio em cadeia aplicando Shock. Cyclone (o tornado) abre no nível 22 e depois gira pelo chão chocado do Blade Conduit, ganhando o elemento dele. Aviso honesto: Cyclone foi nerfado pouco antes do 1.0 e só rende com o setup de duas stances + únicos (Greentusk no weapon set 3, Wake of Destruction); sem isso, fica no Charged Slash a campanha inteira, que já carrega. Atributos: Str/Dex equilibrados (Cyclone pede 24/24) — por isso a build não crava sugestão; nos nós Attribute escolha o que o próximo requisito de gema/arma pedir. Nomes: Guts and Glory, Armed to the Teeth e Effortless Grace são como o Duelist vê esses nós no jogo; aqui na árvore eles aparecem com o nome base (Remorseless, Ricochet, Feel no Pain) e os stats base — é o mesmo nó. Fonte da ordem: guia do arpgdb seguindo o Ronarray, 14/12/2026 — https://arpgdb.com/path-of-exile-2/guides/cyclone-master-at-arms-build/"
   }
 ];
 
@@ -1037,7 +1101,7 @@ for (i = 0; i < TREE_EDGES.length; i++) {
 }
 /* Precomputed indexes (built once at boot): typed coordinate/kind arrays,
    cached display names, lowercase search/heat text with per-stat-line
-   magnitudes, first notable by name, and the drawable edge list (mastery
+   magnitudes, notable candidates by name, and the drawable edge list (mastery
    spokes excluded, long-edge arc control points resolved). draw(),
    computeHeat(), search and the panel then never redo string work,
    hypot() or linear name scans per frame/keystroke/render. */
@@ -1058,8 +1122,10 @@ for (i = 0; i < N; i++) {
   hayShield[i] = hayLower[i].split("energy shield").join(" ");
   nodeIsAttr[i] = (nd0[4] === "Attribute" &&
     nd0[5].indexOf("any Attribute") >= 0) ? 1 : 0;
-  if (nd0[3] === 1 && notableByName[nd0[4]] === undefined)
-    notableByName[nd0[4]] = i;
+  /* notableByName: name -> [indices]. Almost every notable name is
+     unique, but two repeat (Devastation, Strike True), so keep every
+     candidate and let findNotable pick the one nearest the player. */
+  if (nd0[3] === 1) (notableByName[nd0[4]] = notableByName[nd0[4]] || []).push(i);
   statLines[i] = nd0[5] ? nd0[5].split("; ").map(function (line) {
     var low = line.toLowerCase(), nums = low.match(/\d+(\.\d+)?/g), mag = 0;
     if (nums) for (var q = 0; q < nums.length; q++)
@@ -1243,9 +1309,34 @@ function suggestedAttrId() {
   return s === "str" ? "strength" : s === "dex" ? "dexterity" :
          s === "int" ? "intelligence" : null;
 }
+/* Class-override notable names -> base name in the embedded tree. The
+   export's per-class overrides are not applied to TREE_NODES (see the
+   handoff: identity is base id + base name), so a Duelist guide's
+   "Guts and Glory" is the node this tree calls "Remorseless" — same
+   node id, different display name/stats per class in game. Builds may
+   list either name; resolution, heat bonus and badges all canonicalise
+   through here, while the UI list keeps the name the build wrote. */
+var NOTABLE_ALIASES = {
+  "Guts and Glory": "Remorseless",
+  "Armed to the Teeth": "Ricochet",
+  "Effortless Grace": "Feel no Pain"
+};
+function canonicalNotableName(name) {
+  return NOTABLE_ALIASES[name] || name;
+}
 function findNotable(name) {
-  var t = notableByName[name];
-  return t === undefined ? -1 : t;
+  var cands = notableByName[canonicalNotableName(name)];
+  if (!cands || !cands.length) return -1;
+  if (cands.length === 1) return cands[0];
+  /* Duplicate notable name (Devastation: fissures vs attack area): the
+     build means the one near the player, so pick the candidate with
+     the smallest BFS distance from allocation/class start. */
+  var dist = bfs().dist, best = cands[0], bestD = Infinity;
+  cands.forEach(function (idx) {
+    var d = dist[idx] < 0 ? Infinity : dist[idx];
+    if (d < bestD) { bestD = d; best = idx; }
+  });
+  return best;
 }
 /* Nodes a path allocation would newly add, in path order (null = no path). */
 function pathNewNodes(idx) {
@@ -1357,7 +1448,7 @@ function computeHeatBase() {
   if (!terms.length) return;
   var build = activeBuild(), targets = {};
   if (build) (build.targetNotables || []).concat(build.laterNotables || [])
-    .forEach(function (n) { targets[n] = true; });
+    .forEach(function (n) { targets[canonicalNotableName(n)] = true; });
   var maxScore = 0.0001, idx, t;
   for (idx = 0; idx < N; idx++) {
     var mult = KIND_MULT[nodeKind[idx]]; if (!mult) continue;
@@ -1703,10 +1794,13 @@ function buildTargetMaps() {
   var names = {}, order = {};
   if (build) {
     (build.targetNotables || []).forEach(function (n, k) {
+      n = canonicalNotableName(n);
       names[n] = true;
       if (order[n] === undefined) order[n] = k + 1;
     });
-    (build.laterNotables || []).forEach(function (n) { names[n] = true; });
+    (build.laterNotables || []).forEach(function (n) {
+      names[canonicalNotableName(n)] = true;
+    });
   }
   buildTargetCacheObj = build;
   buildTargetCacheNames = names; buildTargetCacheOrder = order;
