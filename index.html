@@ -52,6 +52,9 @@ BUILD DROPDOWN FORMAT  (builds are supplied by the user, via their AI)
       "id": "shield-wall",                  // unique, kebab-case
       "name": "Shield Wall (Warrior)",      // dropdown label
       "classStart": "Warrior / Marauder",   // optional; one of CLASS_STARTS labels
+      "suggestedAttribute": "str",          // optional; "str"|"dex"|"int" (full names accepted,
+                                            // normalised to short) — stat the build suggests
+                                            // for Attribute nodes; Shield Wall suggests "str"
       "keywords": { "shield": 10, "block": 6, "armour": 5, "warcry": 5,
                     "two handed": -4, "bow": -8 },   // term -> weight (negatives penalise)
       "targetNotables": ["Brutal", "Smash"],  // optional, exact names, IN ORDER to take them (1 first)
@@ -94,6 +97,7 @@ STATE EXPORT / IMPORT FORMAT  (schema "poe2-tree-state/v1")
       "targets":   [{ "id": 10500, "name": "Mighty Tower" }, …],
       "selected":  { "id": …, "name": "…" } | null,
       "summary": { "allocatedCount": n,
+                   "suggestedAttribute": "str" | "dex" | "int" | null,  // active build's suggestion
                    "attributes": { "strength": {"nodes":1,"points":5}, …, "unsetAttributeNodes": 0 },
                    "nextBuildTarget": { "order": 5, "name": …, "distancePoints": n } | null,
                    "targetsWithDistance": [{ "name": …, "id": …,
@@ -114,10 +118,18 @@ STATE EXPORT / IMPORT FORMAT  (schema "poe2-tree-state/v1")
   (red Strength / green Dexterity / blue Intelligence, PoE colours) and
   breathes gold while unchosen (slow ~2s sinusoidal halo/glow, always
   animated — it is the attention cue — until a choice is made). Clicking an allocated Attribute opens the
-  options around the node in a radial, Ubuntu-logo style (Str top,
-  Dex right, Int left, and a 4th grey hollow ✕ dot at the bottom that
-  disables the node: removes the allocation and clears the choice);
-  clicking a choice dot records it and closes, clicking elsewhere closes
+  options around the node in a radial, Ubuntu-logo style, in an X on the
+  diagonals (Str NE, Dex SE, Int NW, and a 4th grey hollow ✕ dot SW that
+  disables the node: removes the allocation and clears the choice) —
+  no dot at the top, so no attribute reads as superior. If the active
+  build has suggestedAttribute, that dot alone also breathes in the radial
+  — same ~2s sinusoidal cycle and phase as the unchosen node, gold
+  halo/ring swelling and glow rising/falling — with a small "build" seal,
+  so it is not confused with the node's "still unchosen" breath; the other
+  dots stay still, the mark remains when another stat is already chosen
+  (white ring = chosen), and there is no mark when no build is active or
+  the build suggests nothing. It is a suggestion only, never auto-chosen.
+  Clicking a choice dot records it and closes, clicking elsewhere closes
   unchanged, Esc closes too. Allocating an Attribute opens its radial
   immediately. Right-clicking any marked node also disables it
   (allocated: deallocates, incl. anything left disconnected; target:
@@ -343,7 +355,9 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
       <br>Attribute: <span style="color:#e5484d">●</span> Str ·
       <span style="color:#46c26a">●</span> Dex ·
       <span style="color:#4a8fe7">●</span> Int ·
-      <span style="color:#e8b34a">◎</span> respirando = sem escolha (clique no nó)
+      <span style="color:#e8b34a">◎</span> nó respirando = sem escolha (clique no nó)
+      <br>no radial em X: bolinha com anel dourado respirando +
+      selo <span style="color:#f0d488">build</span> = stat sugerido pela build ativa
       <br><span style="color:#8a8378">✕</span> no radial / botão direito = desabilitar nó marcado
     </div>
     <div class="zoom-tools">
@@ -447,6 +461,7 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
   "id": "shield-wall",
   "name": "Shield Wall (Warrior)",
   "classStart": "Warrior / Marauder",
+  "suggestedAttribute": "str",
   "keywords": { "shield": 10, "block": 6, "armour": 5, "warcry": 5,
                 "two handed": -4, "bow": -8 },
   "targetNotables": ["Brutal", "Smash", "Singular Purpose"],
@@ -463,6 +478,14 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     <code>"shield"</code> ignora ocorrências de "energy shield" (use <code>"energy shield"</code>
     para pontuar essas). Intenções combináveis (checkboxes) somam pesos por cima da build; tudo
     desligado = árvore limpa, só alocação/alvos/distâncias.</p>
+    <p><strong><code>suggestedAttribute</code></strong> (opcional) é o stat que a build
+    <strong>sugere</strong> para os nós Attribute: <code>"str"</code>, <code>"dex"</code> ou
+    <code>"int"</code> (nomes cheios <code>"strength"</code>/<code>"dexterity"</code>/
+    <code>"intelligence"</code> também são aceitos na importação e normalizados para a forma
+    curta; valor inválido/ausente = sem sugestão). Shield Wall sugere <code>"str"</code>. O campo
+    viaja no JSON da build (importar/exportar, inclusive dentro de <code>builds</code> no estado) e
+    a sugestão da build ativa sai também em <code>summary.suggestedAttribute</code>. É só sugestão
+    visual — nunca escolhe pelo jogador.</p>
 
     <p><strong>Heat map.</strong> <code>score(nó) = multiplicadorDoTipo × Σ peso × (1 + min(maiorNúmeroDoStat,50)/50)</code>
     sobre keywords que casaram (keystone ×2.2, notable ×1.6, jewel ×1.3, pequeno ×1, mastery 0;
@@ -484,6 +507,7 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
   "targets":   [{ "id": 10500, "name": "Mighty Tower" }],
   "selected":  { "id": 10500, "name": "Mighty Tower" },
   "summary": { "allocatedCount": 12,
+    "suggestedAttribute": "str",
     "attributes": { "strength": { "nodes": 1, "points": 5 },
       "dexterity": { "nodes": 0, "points": 0 },
       "intelligence": { "nodes": 0, "points": 0 }, "unsetAttributeNodes": 0 },
@@ -504,10 +528,19 @@ HOW ANOTHER AI SHOULD CONTINUE THIS PROJECT
     alocado mostra a escolha como <strong>bolinha colorida dentro do anel</strong> — vermelha
     Strength, verde Dexterity, azul Intelligence — e <strong>respira dourado enquanto não foi
     escolhido</strong>. Clicar num Attribute alocado abre as opções <strong>em volta do nó</strong>,
-    em círculo radial tipo logo do Ubuntu (Str no topo, Dex à direita, Int à esquerda e um
-    <strong>4º botão cinza vazado com ✕ embaixo, que desabilita o nó</strong> — remove a alocação
+    em círculo radial tipo logo do Ubuntu, <strong>em X nas diagonais</strong> — nenhum botão
+    no topo, para nenhum atributo parecer superior (Str nordeste, Dex sudeste, Int noroeste e um
+    <strong>4º botão cinza vazado com ✕ sudoeste, que desabilita o nó</strong> — remove a alocação
     e limpa a escolha, junto com o que ficar desconectado; Desfazer volta atrás); clicar numa
     bolinha de atributo grava e fecha, clicar fora fecha sem mudar.
+    Se a build ativa tem <code>suggestedAttribute</code>, <strong>só aquela bolinha também
+    respira no radial</strong> — mesmo ciclo senoidal de ~2s e mesma fase do nó sem escolha, halo
+    e anel dourados expandindo e contraindo, brilho subindo e descendo — com um
+    <strong>selinho “build”</strong> na borda, para não confundir com o respiro de “falta
+    escolher” do nó; as outras bolinhas ficam paradas. A marca continua visível ao reabrir mesmo
+    se o jogador já escolheu outro stat (anel branco = escolhido, respiro dourado + selo =
+    sugestão da build, dá pra comparar), e some quando nenhuma build está ativa ou a build não
+    sugere nada. A legenda do mapa explica os dois respiros.
     <strong>Botão direito do mouse sobre qualquer nó marcado também desabilita</strong> (alocado
     sai da alocação; alvo é desmarcado), sem abrir o menu de contexto do navegador sobre o mapa.
     Alocar um Attribute já abre o radial dele. O painel do nó selecionado e a lista “Atributos
@@ -558,6 +591,9 @@ var BUILTIN_BUILDS = [
     id: "shield-wall",
     name: "Shield Wall (Warrior)",
     classStart: "Warrior / Marauder",
+    /* Attribute nodes: this build suggests Strength (radial dot breathes
+       gold with a "build" seal; the player still chooses). */
+    suggestedAttribute: "str",
     keywords: {
       "shield": 10, "block": 6, "armour": 5, "warcry": 5, "warcries": 5,
       "stun": 4, "slam": 3, "melee": 3, "area of effect": 2, "strength": 2,
@@ -714,17 +750,19 @@ function disableNode(idx) {
 }
 
 /* ── Attribute choices, undo, path preview helpers ──────────────────────── */
-/* PoE attribute colours; angle = position in the radial around the node
-   (Strength top, Dexterity right, Intelligence left). The 4th radial dot,
-   at the bottom, is disable: grey/hollow ✕. It is NOT an attribute choice,
-   so it stays out of ATTR_OPTIONS (validAttr/counts/export never see it). */
+/* PoE attribute colours; angle = position in the radial around the node.
+   The four dots sit on the diagonals, in an X (NE/SE/SW/NW), never on the
+   cardinal points — no dot at the top, so no attribute reads as superior:
+   Strength NE, Dexterity SE, Intelligence NW. The 4th radial dot, SW, is
+   disable: grey/hollow ✕. It is NOT an attribute choice, so it stays out
+   of ATTR_OPTIONS (validAttr/counts/export never see it). */
 var ATTR_OPTIONS = [
-  { id: "strength", label: "Strength", short: "Str", color: "#e5484d", angle: -Math.PI / 2 },
-  { id: "dexterity", label: "Dexterity", short: "Dex", color: "#46c26a", angle: 0 },
-  { id: "intelligence", label: "Intelligence", short: "Int", color: "#4a8fe7", angle: Math.PI }
+  { id: "strength", label: "Strength", short: "Str", color: "#e5484d", angle: -Math.PI / 4 },
+  { id: "dexterity", label: "Dexterity", short: "Dex", color: "#46c26a", angle: Math.PI / 4 },
+  { id: "intelligence", label: "Intelligence", short: "Int", color: "#4a8fe7", angle: -3 * Math.PI / 4 }
 ];
 var ATTR_DISABLE = { id: "disable", label: "Desabilitar", short: "✕",
-                     color: "#8a8378", angle: Math.PI / 2 };
+                     color: "#8a8378", angle: 3 * Math.PI / 4 };
 function attrOption(choice) {
   for (var k = 0; k < ATTR_OPTIONS.length; k++)
     if (ATTR_OPTIONS[k].id === choice) return ATTR_OPTIONS[k];
@@ -742,6 +780,28 @@ function attrShort(choice) {
   for (var k = 0; k < ATTR_OPTIONS.length; k++)
     if (ATTR_OPTIONS[k].id === choice) return ATTR_OPTIONS[k].short;
   return "";
+}
+/* Build's suggested Attribute stat: build JSON field suggestedAttribute,
+   canonical "str" | "dex" | "int" (full "strength"/"dexterity"/
+   "intelligence" also accepted on import and normalised to the short
+   form). It is only a suggestion shown in the radial — never a choice
+   made for the player. Null/absent/invalid = no suggestion, no mark. */
+function normalizeSuggestedAttribute(value) {
+  if (typeof value !== "string") return null;
+  var s = value.trim().toLowerCase();
+  if (s === "str" || s === "strength") return "str";
+  if (s === "dex" || s === "dexterity") return "dex";
+  if (s === "int" || s === "intelligence") return "int";
+  return null;
+}
+/* Suggested stat of the active build as an ATTR_OPTIONS id
+   ("strength" | "dexterity" | "intelligence"), or null when no build is
+   active or the build suggests nothing. */
+function suggestedAttrId() {
+  var build = activeBuild();
+  var s = build ? normalizeSuggestedAttribute(build.suggestedAttribute) : null;
+  return s === "str" ? "strength" : s === "dex" ? "dexterity" :
+         s === "int" ? "intelligence" : null;
 }
 function findNotable(name) {
   for (var k = 0; k < N; k++)
@@ -916,9 +976,18 @@ var KIND_RING = { 0: "rgba(143,123,95,.48)", 1: "rgba(172,133,76,.58)",
    a slow ~2s sinusoidal cycle, halo/ring swelling and settling while the
    glow rises and falls — until the player chooses.
    Clicking an allocated Attribute opens the options around the node,
-   Ubuntu-logo style (Str top, Dex right, Int left, grey hollow ✕ disable
-   at the bottom); clicking a choice dot records it and closes, clicking
-   the ✕ disables the node, clicking anywhere else closes unchanged. */
+   Ubuntu-logo style, in an X on the diagonals (Str NE, Dex SE, Int NW,
+   grey hollow ✕ disable SW — no dot at the top, no attribute superior);
+   clicking a choice dot records it and closes, clicking
+   the ✕ disables the node, clicking anywhere else closes unchanged.
+   If the active build suggests a stat (suggestedAttribute), that dot —
+   and only that dot — breathes too, in the same ~2s cycle and phase as
+   the unchosen node (gold halo/ring swelling, glow rising/falling),
+   with a small "build" seal so it is not confused with the node's
+   "still unchosen" breath. The other dots stay still. The suggestion
+   mark shows even when another stat is already chosen (white ring =
+   chosen, breathing gold + seal = build's suggestion), and disappears
+   entirely when no build is active or the build suggests nothing. */
 function hasUnsetAttr() {
   for (var key in state.allocated) {
     var idx = +key;
@@ -929,10 +998,13 @@ function hasUnsetAttr() {
 var attrAnimRunning = false, attrAnimLast = 0;
 function ensureAttrAnimation() {
   /* The breath is the requested attention cue, so it animates even under
-     prefers-reduced-motion; it stops as soon as no Attribute is unchosen. */
+     prefers-reduced-motion. It runs while an Attribute is unchosen, and
+     while the radial is open showing the build's breathing suggestion
+     (even if every Attribute is already chosen); otherwise it stops. */
   if (attrAnimRunning) return;
   function needed() {
     return hasUnsetAttr() ||
+      (attrRadialIdx >= 0 && suggestedAttrId()) ||
       (attrRadialIdx >= 0 && performance.now() - attrRadialOpenedAt < 240);
   }
   if (!needed()) return;
@@ -968,9 +1040,14 @@ function attrRadialHit(px, py) {
   }
   return null;
 }
-function drawAttrRadial() {
+function drawAttrRadial(breath) {
+  /* breath: the same 0→1→0 ~2s sinusoidal value draw() uses for the
+     unchosen node, passed in so the suggested dot breathes in sync. */
+  if (typeof breath !== "number")
+    breath = 0.5 + 0.5 * Math.sin(performance.now() * Math.PI / 1000);
   var idx = attrRadialIdx, geo = attrRadialGeometry(idx);
   var current = state.attributeChoices[idx];
+  var suggested = suggestedAttrId(); /* null = no build / no suggestion */
   /* dark disc behind, so the options read over the tree */
   ctx.beginPath(); ctx.arc(geo.cx, geo.cy, geo.orbit + geo.optR + 8, 0, 7);
   ctx.fillStyle = "rgba(8,6,4,.66)"; ctx.fill();
@@ -988,7 +1065,23 @@ function drawAttrRadial() {
   ctx.beginPath(); ctx.arc(geo.cx, geo.cy, 10, 0, 7);
   ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.6; ctx.stroke();
   geo.options.forEach(function (o) {
-    var r = geo.optR + (attrHover === o.id ? 3 : 0);
+    var isSuggested = suggested && o.id === suggested;
+    /* only the suggested dot breathes (slight swell); the rest stay still */
+    var r = geo.optR + (attrHover === o.id ? 3 : 0) +
+            (isSuggested ? breath * 1.6 : 0);
+    if (isSuggested) {
+      /* breathing gold halo + ring, same rhythm/phase as the unchosen
+         node; outside the white "chosen" ring so both can show at once */
+      ctx.beginPath(); ctx.arc(o.x, o.y, r + 6 + breath * 6, 0, 7);
+      ctx.strokeStyle = "rgba(232,179,74," + (0.10 + 0.22 * breath).toFixed(3) + ")";
+      ctx.lineWidth = 6 + breath * 6; ctx.stroke();
+      ctx.beginPath(); ctx.arc(o.x, o.y, r + 5.5 + breath * 3.5, 0, 7);
+      ctx.shadowColor = "rgba(255,205,92,.9)";
+      ctx.shadowBlur = 4 + breath * 12;
+      ctx.strokeStyle = "rgba(255,205,92," + (0.50 + 0.50 * breath).toFixed(3) + ")";
+      ctx.lineWidth = 1.8 + breath * 1.6; ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
     if (current === o.id) {
       ctx.beginPath(); ctx.arc(o.x, o.y, r + 3.5, 0, 7);
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
@@ -1006,11 +1099,32 @@ function drawAttrRadial() {
     ctx.fillStyle = o.id === "disable" ? "#c9c2b4" : "#fff";
     ctx.fillText(o.short.toUpperCase(), o.x, o.y + 0.5);
     ctx.shadowBlur = 0; ctx.textBaseline = "alphabetic";
+    if (isSuggested) {
+      /* small "build" seal on the dot's outer edge (radially outward),
+         so the breathing suggestion is never read as "still unchosen" */
+      var bx = o.x + Math.cos(o.angle) * (r + 3);
+      var by = o.y + Math.sin(o.angle) * (r + 3);
+      bx = Math.min(Math.max(bx, 20), Math.max(20, +canvas.dataset.w - 20));
+      by = Math.min(Math.max(by, 10), Math.max(10, +canvas.dataset.h - 10));
+      ctx.globalAlpha = 0.85 + 0.15 * breath;
+      ctx.beginPath(); ctx.rect(bx - 17, by - 7.5, 34, 15);
+      ctx.fillStyle = "rgba(12,10,7,.94)"; ctx.fill();
+      ctx.strokeStyle = "rgba(255,205,92," + (0.65 + 0.35 * breath).toFixed(3) + ")";
+      ctx.lineWidth = 1; ctx.stroke();
+      ctx.font = "bold 8.5px Georgia,serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#f0d488";
+      ctx.fillText("build", bx, by + 0.5);
+      ctx.globalAlpha = 1; ctx.textBaseline = "alphabetic";
+    }
   });
   var hoverOpt = attrHover === "disable" ? ATTR_DISABLE : attrOption(attrHover);
   if (hoverOpt) {
     var text = hoverOpt.id === "disable"
-      ? "Desabilitar nó (remover alocação)" : "+5 " + hoverOpt.label;
+      ? "Desabilitar nó (remover alocação)"
+      : "+5 " + hoverOpt.label +
+        (suggested && hoverOpt.id === suggested
+          ? " — sugerido pela build" : "");
     ctx.font = "12.5px Georgia,serif";
     var tw = ctx.measureText(text).width + 18;
     var tx = Math.min(Math.max(geo.cx - tw / 2, 6),
@@ -1241,7 +1355,7 @@ function draw() {
       try { ctx.letterSpacing = "0px"; } catch (e) {}
     }
   }
-  if (attrRadialIdx >= 0) drawAttrRadial();
+  if (attrRadialIdx >= 0) drawAttrRadial(breath); /* same phase as the node */
   ensureAttrAnimation();
 }
 
@@ -1406,13 +1520,18 @@ function esc(s) { return String(s).replace(/[&<>"]/g, function (c) {
   return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 function refresh() { computeHeat(); draw(); renderPanel(); ensureAttrAnimation(); }
 function attrButtonsHtml(idx) {
+  var suggested = suggestedAttrId();
   var html = ATTR_OPTIONS.map(function (o) {
     var pressed = state.attributeChoices[idx] === o.id;
+    var isSuggested = suggested && o.id === suggested;
     return '<button data-attr-choice="' + o.id + '" data-attr-idx="' + idx +
       '" aria-pressed="' + pressed + '"' +
-      (pressed ? ' style="border-color:' + o.color + '"' : "") + ">" +
+      (isSuggested ? ' title="Sugerido pela build ativa"' : "") +
+      (pressed ? ' style="border-color:' + o.color + '"'
+               : isSuggested ? ' style="border-color:#c8a24a"' : "") + ">" +
       '<span class="attr-dot" style="background:' + o.color + '"></span>' +
-      o.short + "</button>";
+      o.short + (isSuggested ? ' <span style="color:#f0d488">· build</span>' : "") +
+      "</button>";
   }).join("");
   if (state.allocated[idx])
     html += '<button data-attr-disable="' + idx +
@@ -1476,6 +1595,7 @@ function renderPanel() {
   /* Attribute choice for the selected node (Str / Dex / Int) */
   if (idx >= 0 && isAttributeNode(idx)) {
     var choice = state.attributeChoices[idx];
+    var suggested = suggestedAttrId();
     $("attrChoice").innerHTML = '<div class="attr-choice"><p class="kv">Este nó é ' +
       "<b>+5 to any Attribute</b> — no jogo, você pegou o quê?" +
       (choice ? ' Marcado: <span class="attr-dot" style="background:' +
@@ -1484,7 +1604,15 @@ function renderPanel() {
               : ' <span class="unset">Ainda sem escolha — ele fica respirando no mapa.</span>') +
       (state.allocated[idx]
         ? " Clique no nó no mapa: abrem as bolinhas em volta dele " +
-          "(vermelha Str, verde Dex, azul Int e a cinza ✕ embaixo, que desabilita o nó). " +
+          "(em X nas diagonais: vermelha Str nordeste, verde Dex sudeste, azul Int noroeste " +
+          "e a cinza ✕ sudoeste, que desabilita o nó). " +
+          (suggested
+            ? "A build ativa sugere <b>+5 " + attrShort(suggested) +
+              "</b>: no radial, essa bolinha respira com anel dourado e selo “build”" +
+              (choice && choice !== suggested
+                ? " — diferente do que você marcou; dá pra comparar ao reabrir."
+                : ".") + " "
+            : "") +
           "Botão direito num nó marcado também desabilita."
         : " Ao alocar, ele respira até você escolher a bolinha.") +
       '</p><div class="attr-btns" role="group" aria-label="Escolher atributo">' +
@@ -1671,6 +1799,7 @@ $("buildSelect").addEventListener("change", function (e) {
     var cs = CLASS_STARTS.filter(function (c) { return c.label === build.classStart; })[0];
     if (cs) { state.classStartId = cs.id; $("classSelect").value = String(cs.id); }
   }
+  ensureAttrAnimation(); /* radial may be open: suggestion breath follows build */
   refresh();
 });
 $("classSelect").addEventListener("change", function (e) {
@@ -1812,6 +1941,10 @@ function exportState() {
     selected: state.selected >= 0 ? ref(state.selected, true) : null,
     summary: {
       allocatedCount: Object.keys(state.allocated).length,
+      /* active build's suggested Attribute stat ("str"|"dex"|"int"|null);
+         the field itself lives on the build (builds: […] when custom) */
+      suggestedAttribute: build
+        ? normalizeSuggestedAttribute(build.suggestedAttribute) : null,
       attributes: {
         strength: { nodes: attrCounts.strength, points: attrCounts.strength * 5 },
         dexterity: { nodes: attrCounts.dexterity, points: attrCounts.dexterity * 5 },
@@ -1868,6 +2001,13 @@ function importBuilds(list) {
   var added = 0;
   list.forEach(function (bd) {
     if (!validBuild(bd)) return;
+    /* suggestedAttribute: keep only a valid "str"|"dex"|"int" (full names
+       normalised); absent/invalid = no suggestion. Stored on the build,
+       so it round-trips through the exported state JSON (builds: […] ). */
+    bd = Object.assign({}, bd);
+    var suggested = normalizeSuggestedAttribute(bd.suggestedAttribute);
+    if (suggested) bd.suggestedAttribute = suggested;
+    else delete bd.suggestedAttribute;
     state.customBuilds = state.customBuilds.filter(function (x) { return x.id !== bd.id; });
     if (!BUILTIN_BUILDS.some(function (x) { return x.id === bd.id; })) state.customBuilds.push(bd);
     else BUILTIN_BUILDS = BUILTIN_BUILDS.map(function (x) { return x.id === bd.id ? bd : x; });
